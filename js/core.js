@@ -677,6 +677,7 @@ class Game {
     const why = this.canAttack(u, target);
     if (why) return { ok: false, msg: why };
     u.attacked = true;
+    u.moves = 0; // 공격하면 이번 턴 이동 끝(전차류는 적 부대를 격파하면 한 번 더 이동)
     const r = { ok: true, attacker: u, from: u.cell, target, damage: 0, counter: 0 };
     const d = this.unitAt.get(target);
     if (d) {
@@ -711,6 +712,7 @@ class Game {
         if (u.hp <= 0) { this.removeUnit(u); r.msg += ' · 우리 부대 전멸'; r.lost = true; }
       }
       if ((r.killed || (r.splash && r.splash.some(x => x.killed))) && !u.dead) this.moraleBoost(u, r);
+      if (r.killed && !u.dead && !u.embarked && u.type.cat === 'armor') { u.moves = this.maxMoves(u); r.msg += ' · 돌파: 한 번 더 이동'; r.breakthrough = true; }
       // 적 도시 위에 있는 부대를 치면 도시도 함께 피해를 입습니다(점령은 체력 0 + 빈 도시일 때만).
       const dCity = this.map.getCity(target);
       if (dCity && this.isEnemy(u.owner, this.cityOwnerOf(dCity)) && this.cs(dCity).hp > 0) {

@@ -809,7 +809,7 @@ const App = {
     const status = !mine ? `${u.owner.ko} · ${g.dip.status(g.player, u.owner)}${g.isTrespassing(u) || u.wd ? ' · 철수 중' : ''}` :
       g.isTrespassing(u) || u.wd ? '전쟁이 끝나 남의 땅에서 철수 중입니다. 턴이 끝날 때마다 이동력만큼 우리 땅으로 돌아갑니다.' :
       u.moves > 0 && !u.attacked ? '이동과 공격을 할 수 있습니다. 흰 칸으로 이동, 빨간 칸을 공격.' :
-      u.moves > 0 ? '이번 턴에 공격을 마쳤습니다. 아직 이동할 수 있습니다.' :
+      u.moves > 0 ? '적을 격파해 돌파! 한 번 더 이동할 수 있습니다.' :
       !u.attacked && this.view.attack ? '이동을 마쳤습니다. 빨간 칸을 공격할 수 있습니다.' : '이번 턴 행동을 마쳤습니다.';
     el.innerHTML = `
       <div class="up-head">
