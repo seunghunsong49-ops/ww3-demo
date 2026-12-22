@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f141b">
+<title>제3차 세계대전 · 체험판</title>
+<meta name="claude:search" content="모바일 턴제 전략 게임의 웹 체험판. 육각형 칸으로 된 세계 지도에서 나라 하나를 골라 도시를 키우고 부대를 생산하고, 이동과 공격으로 다른 나라 도시를 점령합니다. 외교(원조, 선전포고, 동맹, 휴전)와 다른 나라 AI가 있는 워게임입니다.">
+<link rel="stylesheet" href="css/style.css?v=82">
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hud-tl">
+    <button id="flag" class="flag" aria-label="우리나라"></button>
+    <div class="tabs">
+      <button class="tab" data-tab="menu"><img src="img/tab_politics.webp" alt=""><span>게임</span></button>
+      <button class="tab" data-tab="economy"><img src="img/tab_economy.webp" alt=""><span>경제</span></button>
+      <button class="tab" data-tab="military"><img src="img/tab_military.webp" alt=""><span>군사</span></button>
+      <button class="tab" data-tab="diplomacy"><img src="img/tab_diplomacy.webp" alt=""><span>외교</span></button>
+    </div>
+  </div>
+  <div id="hud-tr"></div>
+  <div id="hud-br">
+    <div id="date"></div>
+    <div class="et-row"><button id="end-turn">턴 종료</button><button id="left-units" title="행동이 남은 부대로 이동"><b>0</b><small>남은 부대</small></button></div>
+  </div>
+  <div id="hud-bl"><div id="ally-legend" class="hidden"></div><div class="bl-row"><button id="b-ally" title="동맹 보기"><span class="ic">🤝</span><span>동맹 보기</span></button><button id="b-log" title="게임 기록"><span class="ic">📜</span><span>기록</span></button></div></div>
+  <div id="unit-panel" class="panel hidden"></div>
+</div>
+
+<div id="sheet" class="sheet hidden"></div>
+<div id="modal-back" class="hidden"><div id="modal" class="panel"></div></div>
+<div id="busy" class="hidden"><div class="spinner"></div><div id="busy-text">다른 나라 차례…</div></div>
+<div id="toast"></div>
+
+<div id="start" class="hidden"></div>
+<div id="loading"><div class="spinner"></div><div>지도를 불러오는 중…</div></div>
+
+<script src="js/core.js?v=82"></script>
+<script src="js/ai.js?v=82"></script>
+<script src="js/campaign.js?v=82"></script>
+<script src="js/generals.js?v=82"></script>
+<script src="js/view.js?v=82"></script>
+<script src="js/ui.js?v=82"></script>
+</body>
+</html>

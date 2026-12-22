@@ -1,0 +1,10 @@
+{
+  "_설명": "체험판에만 먼저 넣은 부대. Unity units.json에 같은 id가 생기면 그쪽 값을 씁니다. 사거리·이동은 기획 확정값, 체력·공격·방어·비용·공장 단계는 임시 값. splash_percent: 목표 옆 칸의 적 부대도 준 피해의 몇 %를 함께 입는지.",
+  "units": [
+    { "id": "field_gun",            "name_ko": "야전포",       "category": "artillery", "hp": 90,  "attack": 34, "defense": 12, "moves": 1, "range": 1, "factory_tier": 1, "cost": { "money": 160, "food": 20, "tech": 5 } },
+    { "id": "heavy_field_gun",      "name_ko": "대형 야전포",  "category": "artillery", "hp": 100, "attack": 44, "defense": 14, "moves": 1, "range": 2, "factory_tier": 2, "cost": { "money": 230, "oil": 20, "tech": 15 } },
+    { "id": "self_propelled_gun",   "name_ko": "자주포",       "category": "artillery", "hp": 130, "attack": 48, "defense": 24, "moves": 2, "range": 2, "factory_tier": 3, "cost": { "money": 320, "oil": 60, "tech": 25 } },
+    { "id": "rocket_launcher",      "name_ko": "다연장 로켓포", "category": "artillery", "hp": 110, "attack": 46, "defense": 16, "moves": 1, "range": 2, "factory_tier": 4, "splash_percent": 20, "cost": { "money": 380, "oil": 50, "tech": 35 } },
+    { "id": "super_heavy_howitzer", "name_ko": "초대형 곡사포", "category": "artillery", "hp": 140, "attack": 64, "defense": 18, "moves": 1, "range": 3, "factory_tier": 5, "cost": { "money": 520, "oil": 70, "tech": 50 } }
+  ]
+}
