@@ -306,14 +306,23 @@ class Game {
   // 남은 장군을 그 부대 종류의 별이 높은 순으로, 센 부대에 붙임
   autoAssignGenerals(n, only) {
     if (!this.gen) return;
-    for (const id of this.genFree(n)) {
-      if (only && !only.includes(id)) continue;
-      const st = this.genStatsOf(id); if (!st) continue;
-      let best = null, bs = -1;
-      for (const u of this.units) if (u.owner === n && !u.gen && !u.dead) { const sc = (u.maxHp * u.atk) * (1 + st[this.genCat(u)]); if (sc > bs) { bs = sc; best = u; } }
+    // 장군마다 별이 가장 많은 병종을 골라 그 병종의 가장 센 부대에 붙임(그 병종 부대가 없으면 다음 병종)
+    const ids = this.genFree(n).filter(id => (!only || only.includes(id)) && this.genStatsOf(id));
+    const top = id => Math.max(...this.genStatsOf(id).slice(0, 4));
+    ids.sort((x, y) => top(y) - top(x));
+    for (const id of ids) {
+      const st = this.genStatsOf(id);
+      const cats = [0, 1, 2, 3].sort((x, y) => st[y] - st[x]);
+      let best = null;
+      for (const c of cats) {
+        let bs = -1;
+        for (const u of this.units) if (u.owner === n && !u.gen && !u.dead && this.genCat(u) === c) { const sc = u.maxHp * u.atk; if (sc > bs) { bs = sc; best = u; } }
+        if (best) break;
+      }
       if (best) { best.gen = id; this.applyGenHp(best); }
     }
   }
+
   cityMaxHp(level) { return this.rules.bEffect('city_level', 'city_hp', level); }
   isEnemy(a, b) { return a && b && a !== b && this.dip.fighting(a, b); }
   power(n) { const c = n.capital ? this.cs(n.capital) : null; return c ? Math.max(1, Math.min(5, c.lv.city_level)) : 1; }
