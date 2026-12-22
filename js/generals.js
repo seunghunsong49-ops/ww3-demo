@@ -7,8 +7,11 @@ const GEN_CATS = [['inf', '보병'], ['arm', '전차'], ['art', '포'], ['nav', 
 const GEN_RANKS = ['소위', '중위', '대위', '소령', '중령', '대령', '준장', '소장', '중장', '대장', '원수'];
 const GEN_BUDGET = [2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 16]; // 직위별 처음 별 합계
 const GEN_RANK_CAP = [2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 8]; // 직위별 한 부문 최대 별(별 7개는 원수만, 8 = 별 7개에서 한 번 더 올린 다이아 별)
-const GEN_DIAMOND = 8; // 다이아 별: 공격·방어 +50%, 이동 +4, 그 병종 부대 최대 체력 +20%
-const GEN_DIAMOND_HP = 0.2;
+const GEN_DIAMOND = 8; // 다이아 별: 공격·방어 +50%, 이동 +4, 그 병종 부대 최대 체력 +50%
+const GEN_DIAMOND_HP = 0.5;
+// 계급별 배치 부대 최대 체력 보너스(소위 → 원수)
+const GEN_RANK_HP = [0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.14, 0.17, 0.2];
+const genRankHp = r => GEN_RANK_HP[Math.max(0, Math.min(GEN_RANK_HP.length - 1, r))];
 const GEN_MARSHAL_TRAIN = 10000; // 원수는 더 진급할 수 없으니, 이 메달로 업그레이드 2번을 얻음
 const GEN_PROMO_COST = [0, 15, 25, 40, 60, 100, 160, 250, 400, 600, 1000]; // 그 직위로 진급하는 데 드는 명예메달
 const GEN_UPS_PER_PROMO = 2; // 진급 1번마다 능력치 업그레이드 2번

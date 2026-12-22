@@ -279,8 +279,13 @@ class Game {
   genCat(u) { return GEN_CAT_OF_UNIT[u.type.cat] ?? 0; }
   genMult(u) { if (!u.gen || !this.gen) return 1; const st = this.genStatsOf(u.gen); return st ? 1 + genBonus(st[this.genCat(u)]) : 1; }
   genMove(u) { if (!u.gen || !this.gen) return 0; const st = this.genStatsOf(u.gen); if (!st) return 0; return genMoveBonus(st[4]); }
-  // 다이아 별: 그 병종 부대에 배치하면 최대 체력 +20%(늘어난 만큼 체력도 채움)
-  genHpMul(u) { if (!u.gen || !this.gen) return 1; const st = this.genStatsOf(u.gen); return st && st[this.genCat(u)] >= GEN_DIAMOND ? 1 + GEN_DIAMOND_HP : 1; }
+  // 장군 체력 보너스: 계급에 따라(소위 +2% ~ 원수 +20%), 그 병종 다이아 별이면 +50% 더(늘어난 만큼 체력도 채움)
+  genHpBonus(id, cat) {
+    const gn = typeof Generals !== 'undefined' && Generals.get(id); if (!gn || !this.gen) return 0;
+    const st = this.genStatsOf(id);
+    return genRankHp(Generals.rankIdx(gn, this.gen.ups)) + (st && cat != null && st[cat] >= GEN_DIAMOND ? GEN_DIAMOND_HP : 0);
+  }
+  genHpMul(u) { return u.gen && this.gen ? 1 + this.genHpBonus(u.gen, this.genCat(u)) : 1; }
   applyGenHp(u, keepHp) {
     const m = this.genHpMul(u); if ((u.hpMul || 1) === m) return;
     const oldMax = u.maxHp; u.hpMul = m; u.maxHp = Math.round(u.type.hp * u.n * m);

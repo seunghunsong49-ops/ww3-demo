@@ -299,14 +299,14 @@ const App = {
     const b = gn.battle ? BATTLES.find(x => x.id === gn.battle) : null;
     const rk = Generals.rankIdx(gn, owned), left = Generals.upsLeft(gn, owned), top = rk >= GEN_RANKS.length - 1, pcost = top ? 0 : GEN_PROMO_COST[rk + 1];
     const rows = GEN_CATS.map(([k, label], i) => { const why = genCanRaise(stats, i, rk), cost = genUpgradeCost(stats[i]);
-      return `<div class="gstat"><span class="gl">${label}</span>${Generals.starsHtml(stats[i])}<small class="gfx">${i === 4 ? (genMoveBonus(stats[i]) ? '이동 +' + genMoveBonus(stats[i]) : '') : `+${Math.round(genBonus(stats[i]) * 100)}%${stats[i] >= GEN_DIAMOND ? ' · 체력 +20%' : ''}`}</small>${has ? `<button class="gup" data-up="${i}" ${why || !left || st.medals < cost ? 'disabled' : ''} title="${esc(why || '')}">+1 <span class="medal-ic sm"></span>${cost}</button>` : ''}</div>`; }).join('');
+      return `<div class="gstat"><span class="gl">${label}</span>${Generals.starsHtml(stats[i])}<small class="gfx">${i === 4 ? (genMoveBonus(stats[i]) ? '이동 +' + genMoveBonus(stats[i]) : '') : `+${Math.round(genBonus(stats[i]) * 100)}%${stats[i] >= GEN_DIAMOND ? ' · 체력 +50%' : ''}`}</small>${has ? `<button class="gup" data-up="${i}" ${why || !left || st.medals < cost ? 'disabled' : ''} title="${esc(why || '')}">+1 <span class="medal-ic sm"></span>${cost}</button>` : ''}</div>`; }).join('');
     const promo = has ? `<div class="gpromo"><div><b>${GEN_RANKS[rk]}</b>${top ? ' · 최고 직위' : ` → ${GEN_RANKS[rk + 1]}`}<small>남은 업그레이드 ${left}번 · ${top ? `원수 훈련 1번에 업그레이드 ${GEN_UPS_PER_PROMO}번 · 별 7개에서 한 번 더 올리면 다이아 별` : `진급 1번에 업그레이드 ${GEN_UPS_PER_PROMO}번 · 이 직위는 한 부문 별 ${GEN_RANK_CAP[rk]}개까지`}</small></div>${top ? `<button class="gold" id="g-promo" ${st.medals < GEN_MARSHAL_TRAIN ? 'disabled' : ''}>훈련 <span class="medal-ic sm"></span>${GEN_MARSHAL_TRAIN}</button>` : `<button class="gold" id="g-promo" ${st.medals < pcost ? 'disabled' : ''}>진급 <span class="medal-ic sm"></span>${pcost}</button>`}</div>` : '';
     const how = has ? '' : gn.buy ? `<button class="gold" id="g-buy" ${st.medals < Generals.price(gn) ? 'disabled' : ''}>사기 <span class="medal-ic sm"></span>${Generals.price(gn)}</button>` :
       gn.side === 'p' && b ? `<div class="kv">'${esc(b.name)}'을(를) 깨면 얻습니다.</div>` : '<div class="kv">적군 장군이라 얻을 수 없습니다.</div>';
     this.openModal(`<div class="sheet-head"><h2>장군</h2><div class="sub"><span class="medal-ic sm"></span>${st.medals.toLocaleString('ko-KR')}</div><button class="x">✕</button></div>
       <div class="scroll"><div class="gdetail"><img src="${Generals.face(gn)}" alt=""><div><div class="gdn">${esc(gn.name)}</div><div class="gdr">${Generals.rankName(gn, owned)} · ${flagEmoji(c.a2)} ${esc(c.ko)}${b ? ` · ${esc(b.name)} (${b.year})` : ''}</div>${has ? '<div class="gown">보유 중</div>' : ''}</div></div>
       ${promo}<div class="gstats">${rows}</div>
-      <div class="kv gen-help">부대에 배치하면 그 부대 종류(보병·전차·포·함선)의 별 1개마다 공격·방어 +${Math.round(GEN_BONUS_PER_STAR * 100)}%, 이동력 별 4개 이상이면 이동 +1, 7개면 +2. 별 7개는 원수만, 최대 ${GEN_MAX_SEVENS}부문까지. 별 7개에서 한 번 더 올리면 다이아 별이 되어 공격·방어 +50%와 그 병종 부대 체력 +20%, 이동력은 이동 +4. 원수는 한 나라에 1명만 나갑니다. 능력치를 올리려면 먼저 명예메달로 진급해야 합니다.</div>
+      <div class="kv gen-help">부대에 배치하면 그 부대 종류(보병·전차·포·함선)의 별 1개마다 공격·방어 +${Math.round(GEN_BONUS_PER_STAR * 100)}%, 이동력 별 4개 이상이면 이동 +1, 7개면 +2. 별 7개는 원수만, 최대 ${GEN_MAX_SEVENS}부문까지. 별 7개에서 한 번 더 올리면 다이아 별이 되어 공격·방어 +50%와 그 병종 부대 체력 +50%, 이동력은 이동 +4. 계급이 높을수록 배치한 부대 체력도 오릅니다(소위 +2% ~ 원수 +20%). 능력치를 올리려면 먼저 명예메달로 진급해야 합니다.</div>
       <div class="row-btns"><button id="g-back">‹ 목록</button>${how}</div></div>`);
     $('#g-back').onclick = () => this.openGenerals(back);
     if ($('#g-buy')) $('#g-buy').onclick = () => {
@@ -853,7 +853,7 @@ const App = {
     if (u.gen) {
       const gn = Generals.get(u.gen), st = g.genStatsOf(u.gen); if (!gn) return '';
       const ci = g.genCat(u);
-      return `<div class="ugen has"><img src="${Generals.face(gn)}" alt=""><div class="ugi"><b>${esc(gn.name)}</b> <small>${esc(this.genRankOf(gn))}</small><div>${GEN_CATS[ci][1]} ${Generals.starsHtml(st[ci])} <small>+${Math.round(genBonus(st[ci]) * 100)}%${st[ci] >= GEN_DIAMOND ? ' · 체력 +20%' : ''}</small>${g.genMove(u) ? ` · 이동 +${g.genMove(u)}` : ''}</div></div><button id="u-gen-i" tabindex="-1">정보</button></div>`;
+      return `<div class="ugen has"><img src="${Generals.face(gn)}" alt=""><div class="ugi"><b>${esc(gn.name)}</b> <small>${esc(this.genRankOf(gn))}</small><div>${GEN_CATS[ci][1]} ${Generals.starsHtml(st[ci])} <small>+${Math.round(genBonus(st[ci]) * 100)}% · 체력 +${Math.round(g.genHpBonus(u.gen, ci) * 100)}%</small>${g.genMove(u) ? ` · 이동 +${g.genMove(u)}` : ''}</div></div><button id="u-gen-i" tabindex="-1">정보</button></div>`;
     }
     if (!mine) return '';
     const free = g.genFree(g.player).length;
@@ -883,11 +883,11 @@ const App = {
     const g = this.g, gn = Generals.get(id), st = g.genStatsOf(id), ci = g.genCat(u), at = g.genUnit(id), hurt = g.genDead(id);
     const c = this.data.countries.find(x => x.code === gn.code) || { ko: gn.code, a2: '' };
     const where = hurt ? '전사' : at === u ? '이 부대를 지휘 중' : at ? `${esc(at.type.ko)} 지휘 중` : '대기 중';
-    const rows = GEN_CATS.map(([k, label], i) => `<div class="gstat${i === ci ? ' hit' : ''}"><span class="gl">${label}</span>${Generals.starsHtml(st[i])}<small class="gfx">${i === 4 ? (genMoveBonus(st[i]) ? '이동 +' + genMoveBonus(st[i]) : '') : `+${Math.round(genBonus(st[i]) * 100)}%${st[i] >= GEN_DIAMOND ? ' · 체력 +20%' : ''}`}</small></div>`).join('');
+    const rows = GEN_CATS.map(([k, label], i) => `<div class="gstat${i === ci ? ' hit' : ''}"><span class="gl">${label}</span>${Generals.starsHtml(st[i])}<small class="gfx">${i === 4 ? (genMoveBonus(st[i]) ? '이동 +' + genMoveBonus(st[i]) : '') : `+${Math.round(genBonus(st[i]) * 100)}%${st[i] >= GEN_DIAMOND ? ' · 체력 +50%' : ''}`}</small></div>`).join('');
     const btn = hurt ? '<button disabled>전사한 장군</button>' : at === u ? '' : at ? '<button disabled>다른 부대를 지휘 중</button>'
       : u.gen ? '<button disabled>이 부대에는 이미 장군이 있음</button>' : `<button class="gold" id="gi-go">이 부대에 배치할까요?</button>`;
     this.openModal(`<div class="sheet-head"><h2>장군 정보</h2><div class="sub">${u.owner === g.player ? '' : esc(u.owner.ko) + ' · '}${esc(u.type.ko)} · ${GEN_CATS[ci][1]} 부대</div><button class="x">✕</button></div>
-      <div class="scroll"><div class="gdetail"><img src="${Generals.face(gn)}" alt=""><div><div class="gdn">${esc(gn.name)}</div><div class="gdr">${esc(this.genRankOf(gn))} · ${flagEmoji(c.a2)} ${esc(c.ko)}</div><div class="gown">${where}</div></div></div>
+      <div class="scroll"><div class="gdetail"><img src="${Generals.face(gn)}" alt=""><div><div class="gdn">${esc(gn.name)}</div><div class="gdr">${esc(this.genRankOf(gn))} · ${flagEmoji(c.a2)} ${esc(c.ko)}</div><div class="gown">${where} · 이 부대 체력 +${Math.round(g.genHpBonus(id, ci) * 100)}%</div></div></div>
       <div class="gstats">${rows}</div>
       <div class="kv gen-help">이 부대(${GEN_CATS[ci][1]})에는 ${GEN_CATS[ci][1]} 별이 적용됩니다. 별 1개마다 공격·방어 +${Math.round(GEN_BONUS_PER_STAR * 100)}%, 다이아 별은 +50%. 한 번 배치하면 바꿀 수 없고, 부대가 전멸하면 장군도 전사합니다.</div>
       <div class="row-btns">${only ? '<button id="gi-close">닫기</button>' : '<button id="gi-back">‹ 얼굴 목록</button>'}${btn}</div></div>`);
@@ -1137,7 +1137,7 @@ const App = {
       <li><b>지도</b>: 끌어서 이동, 두 손가락(또는 마우스 휠)으로 확대·축소. 왼쪽 위 국기를 누르면 수도로 돌아옵니다.</li>
       <li><b>부대</b>: 우리 부대를 누르면 흰 칸(이동)과 빨간 칸(공격)이 보입니다. 한 턴에 한 번 이동하고 한 번 공격하며, <b>공격하면 그 턴 이동은 끝</b>입니다. 단 전차류가 적 부대를 격파하면 '돌파'로 한 번 더 이동할 수 있습니다. 공격받은 부대는 사거리 안이면 반격합니다. 부대 숫자(x2~x4)는 중첩으로, 높을수록 강합니다. 포병은 멀리서 쏘고, 다연장 로켓포는 목표 옆의 적까지 칩니다.</li>
       <li><b>사기</b>: 적을 격파하면 일정 확률로 사기가 올라 강해집니다. 양쪽에서 적에게 둘러싸이면 사기가 떨어지고, 6방향 모두 둘러싸이면 전의를 잃어 반격하지 못합니다. 부대 왼쪽 위 아이콘으로 보입니다.</li>
-      <li><b>장군</b>: 우리 나라 장군은 처음부터 부대에 배치되어 있습니다. 캠페인에서 얻은 장군은 부대를 누르고 '장군 배치'로 넣습니다. 그 병종 별 1개마다 공격·방어가 오르고, 다이아 별은 +50%에 체력 +20%. 한 번 배치하면 바꿀 수 없고 부대가 전멸하면 장군도 전사합니다.</li>
+      <li><b>장군</b>: 우리 나라 장군은 처음부터 부대에 배치되어 있습니다. 캠페인에서 얻은 장군은 부대를 누르고 '장군 배치'로 넣습니다. 그 병종 별 1개마다 공격·방어가 오르고, 다이아 별은 +50%에 체력 +50%. 계급이 높을수록 부대 체력도 오릅니다(소위 +2% ~ 원수 +20%). 한 번 배치하면 바꿀 수 없고 부대가 전멸하면 장군도 전사합니다.</li>
       <li><b>점령</b>: 전쟁 중인 나라의 도시를 공격해 체력을 0으로 만들고 부대를 들여보내면 도시와 주변 땅이 우리 것이 됩니다. 도시 위의 부대를 치면 도시도 함께 피해를 입습니다.</li>
       <li><b>도시</b>: 우리 도시를 누르면 건물을 올리고 부대를 생산합니다. 공장 레벨이 높을수록 강한 부대를 만듭니다. 공항을 올리고 연구하면 낙하산병(먼 곳에 부대 투입, 비용 두 배)과 폭격헬기·전투기·B-2 폭격(한 번 쓰고 끝)을 쓸 수 있습니다.</li>
       <li><b>바다</b>: 우리 항구나 동맹국 항구 칸의 부대가 바다로 나가면 수송선이 됩니다. 다른 나라도 배로 건너와 상륙하니 해안을 지키세요. 함정은 항구 메뉴에서 연구하고 만듭니다.</li>
