@@ -788,6 +788,11 @@ const App = {
   refreshLeft() {
     const el = $('#left-units'); if (!el || !this.g) return;
     const n = this.unitsLeft().length; el.querySelector('b').textContent = n; el.classList.toggle('none', !n);
+    const ch = $('#caps-held'), g = this.g;
+    if (ch) {
+      ch.classList.toggle('hidden', !!g.battle);
+      if (!g.battle) { const P = g.player; ch.querySelector('b').textContent = `${g.nations.filter(n => n.capital && n !== P && g.cityOwner[n.capital.id] === P.id).length}/${MODE_GOAL[g.mode || 'campaign']}`; }
+    }
   },
   nextUnit() {
     const g = this.g;
