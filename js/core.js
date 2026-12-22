@@ -781,7 +781,7 @@ class Game {
   isTrespassing(u) { return !u.type.naval && this.map.isLand(u.cell) && !this.canEnterTerritory(u.owner, u.cell); }
   expelTrespassers() {} // 예전에는 즉시 순간이동. 이제는 withdrawTrespassers 가 턴마다 조금씩 옮김
   // 우리 땅(또는 들어갈 수 있는 땅)까지 가는 길. 먼저 땅으로만 찾고, 없으면 바다(수송선)도 씀
-  withdrawPath(u, useSea, avoidUnits) {
+  withdrawPath(u, useSea, avoidUnits, home) {
     const seen = new Set([u.cell]), prev = new Map(), q = [u.cell];
     while (q.length) {
       const c = q.shift();
@@ -789,8 +789,9 @@ class Game {
         if (seen.has(n) || !this.map.isPassable(n)) continue;
         if (this.map.isSea(n) && !useSea) continue;
         if (avoidUnits && this.unitAt.has(n)) continue; // 먼저 다른 부대를 피해 가는 길을 찾음
+        if (home === 2 && this.map.isLand(n) && this.isWarLand(u.owner, n)) continue; // 다른 전쟁터 땅은 지나가지 않음
         seen.add(n); prev.set(n, c);
-        if (this.map.isLand(n) && this.canEnterTerritory(u.owner, n) && !this.unitAt.has(n)) {
+        if (this.map.isLand(n) && this.canEnterTerritory(u.owner, n) && !this.unitAt.has(n) && (!home || this.isHomeLand(u.owner, n))) {
           const path = [];
           for (let x = n; x !== u.cell; x = prev.get(x)) path.push(x);
           return path.reverse();
@@ -800,8 +801,11 @@ class Game {
     }
     return null;
   }
+  // 철수 목적지: 우리 땅이나 동맹국 땅(다른 전쟁터로 가지 않음)
+  isWarLand(n, cell) { const o = this.map.country[cell]; return o >= 0 && o !== n.id && this.dip.fighting(n, this.nations[o]); }
+  isHomeLand(n, cell) { const o = this.map.country[cell]; return o === n.id || (o >= 0 && this.dip.allied(n, this.nations[o])); }
   // 한 턴에 이동력만큼만. 땅↔바다를 바꾸는 칸에서는 그 턴 이동이 끝남(일반 이동과 같은 규칙)
-  withdrawStep(u, path) {
+  withdrawStep(u, path, home) {
     let to = u.cell, cur = u.cell, budget = this.maxMoves(u), first = true;
     for (const c of path) {
       const switching = this.map.isSea(c) !== this.map.isSea(cur);
@@ -811,7 +815,7 @@ class Game {
       budget -= step; cur = c; first = false;
       if (!this.unitAt.has(c)) to = c;
       if (switching) break;
-      if (to === c && this.map.isLand(c) && this.canEnterTerritory(u.owner, c)) break;
+      if (to === c && this.map.isLand(c) && (home ? this.isHomeLand(u.owner, c) : this.canEnterTerritory(u.owner, c))) break;
     }
     return to;
   }
@@ -823,19 +827,24 @@ class Game {
       // 싸울 상대가 없는 AI 수송선은 바다에 떠 있지 말고 집으로 돌아감
       if (u.embarked && u.owner !== this.player && !this.dip.activeEnemiesOf(u.owner).length) u.wd = true;
       if (!u.wd) continue;
-      if (this.map.isLand(u.cell) && this.canEnterTerritory(u.owner, u.cell)) { u.wd = false; continue; }
+      if (this.map.isLand(u.cell) && (this.isHomeLand(u.owner, u.cell) || (!u.wdHome && this.canEnterTerritory(u.owner, u.cell)))) { u.wd = false; u.wdHome = false; continue; }
       if (this.map.isSea(u.cell) && this.dip.activeEnemiesOf(u.owner).length) { u.wd = false; continue; } // 다시 전쟁이 나면 바다 위 부대는 직접 움직임
       // 땅길(부대 피해서) → 땅길 → 바닷길(부대 피해서) → 바닷길 순으로, 이번 턴에 실제로 움직일 수 있는 길을 씀
+      // 우리 땅·동맹국 땅으로 먼저 돌아가고(다른 전쟁터 땅을 지나갈 수는 있음), 길이 없을 때만 가까운 들어갈 수 있는 땅으로
       const from = u.cell; let to = from;
-      for (const [sea, avoid] of [[false, true], [false, false], [true, true], [true, false]]) {
-        const path = this.withdrawPath(u, sea, avoid);
-        if (path) to = this.withdrawStep(u, path);
+      u.wdHome = true;
+      for (const home of [2, 1, 0]) {
+        for (const [sea, avoid] of [[false, true], [false, false], [true, true], [true, false]]) {
+          const path = this.withdrawPath(u, sea, avoid, home);
+          if (path) to = this.withdrawStep(u, path, home);
+          if (to !== from) break;
+        }
         if (to !== from) break;
       }
       if (to === from) continue;
       this.unitAt.delete(from); u.cell = to; this.unitAt.set(to, u);
       u.embarked = this.map.isSea(to);
-      if (this.map.isLand(to) && this.canEnterTerritory(u.owner, to)) u.wd = false;
+      if (this.map.isLand(to) && this.isHomeLand(u.owner, to)) { u.wd = false; u.wdHome = false; }
       moved.push({ u, from, to });
     }
     return moved;
