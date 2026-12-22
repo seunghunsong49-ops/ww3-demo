@@ -249,14 +249,14 @@ class Game {
       this.gen.roster[this.player.id] = [battlePair[0]];
       this.gen.roster[this.battle.enemy.id] = [battlePair[1]];
     } else {
-      // 우리: 보유 장군이 먼저, 나라 장군과 합쳐 최대 5명. 우리가 데려온 다른 나라 장군은 그 나라에서 빠짐
+      // 우리: 보유 장군 전부 + 나라 장군. 우리가 데려온 다른 나라 장군은 그 나라에서 빠짐
       const mine = Object.keys(owned || {}).filter(id => Generals.get(id)).sort((a, b) => sum(b) - sum(a));
       // 원수는 나라에 1명만
       let hasMarshal = false;
       const pr = [...new Set([...mine, ...Generals.ofCountry(this.player.code).map(x => x.id)])].filter(id => {
         if (Generals.rankIdx(Generals.get(id), this.gen.ups) < GEN_RANKS.length - 1) return true;
         if (hasMarshal) return false; hasMarshal = true; return true;
-      }).slice(0, 5), taken = new Set(pr);
+      }), taken = new Set(pr);
       for (const n of this.nations) this.gen.roster[n.id] = n === this.player ? pr : Generals.ofCountry(n.code).map(x => x.id).filter(id => !taken.has(id));
     }
     for (const n of this.nations) if (n !== this.player) this.autoAssignGenerals(n); // 우리 장군은 직접 배치

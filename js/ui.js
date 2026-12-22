@@ -276,7 +276,7 @@ const App = {
     this.openModal(`<div class="sheet-head"><h2>장군</h2><div class="sub"><span class="medal-ic sm"></span>${st.medals.toLocaleString('ko-KR')} · 보유 ${Object.keys(owned).length}명</div><button class="x">✕</button></div>
       <div class="seg dip-tabs">${tabBtn('own', '보유')}${tabBtn('shop', '상점')}${tabBtn('camp', '캠페인')}</div>
       ${tab === 'shop' ? '<div class="log-search"><input id="gq" placeholder="나라 이름으로 찾기" autocomplete="off"></div>' : ''}
-      <div class="scroll"><div class="kv gen-help">${tab === 'own' ? '캠페인 전투를 깨거나 상점에서 사면 장군이 생깁니다. 보유 장군은 새 게임을 시작할 때 우리 군에 합류합니다(나라마다 최대 5명).' : tab === 'shop' ? '명예메달로 장군을 삽니다. 직위가 높을수록 비쌉니다. 산 뒤에는 진급시켜 능력치를 올릴 수 있습니다.' : '전투를 처음 깨면 그 전투의 아군 장군을 얻습니다.'}</div>
+      <div class="scroll"><div class="kv gen-help">${tab === 'own' ? '캠페인 전투를 깨거나 상점에서 사면 장군이 생깁니다. 보유 장군은 정복을 시작하거나 이어 할 때 모두 우리 군에 합류합니다(원수는 1명만).' : tab === 'shop' ? '명예메달로 장군을 삽니다. 직위가 높을수록 비쌉니다. 산 뒤에는 진급시켜 능력치를 올릴 수 있습니다.' : '전투를 처음 깨면 그 전투의 아군 장군을 얻습니다.'}</div>
       <div class="ggrid" id="ggrid"></div><div class="row-btns" style="margin-top:10px"><button id="g-codex">부대 도감 보기</button></div></div>`);
     $('#g-codex').onclick = () => this.openCodex();
     const grid = $('#ggrid');
