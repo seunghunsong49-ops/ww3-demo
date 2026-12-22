@@ -124,6 +124,8 @@ const App = {
     await this.view.loadImages(imgs);
     $('#loading').classList.add('hidden');
     this.bindHud();
+    // 브라우저에 저장한 메달·장군·게임을 함부로 지우지 않도록 영구 저장을 요청합니다.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 넘어감 */ }
     // 앱을 닫거나 다른 앱으로 넘어갈 때도 저장합니다.
     const autoSave = () => { if (this.g && !this.g.player.elim && !$('#hud').classList.contains('hidden') && !this.busy) this.save(); };
     addEventListener('pagehide', autoSave);
