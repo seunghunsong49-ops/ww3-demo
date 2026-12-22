@@ -3,7 +3,9 @@
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const SAVE_KEY = 'ww3-demo-save-v1';
+const SAVE_KEY = 'ww3-demo-save-v1'; // 정복 저장
+const BSAVE_KEY = 'ww3-battle-save-v1'; // 캠페인 전투 저장
+const saveKey = kind => kind === 'battle' ? BSAVE_KEY : SAVE_KEY;
 // 저장: 이 기기(localStorage)와 계정 저장소(claude db)에 함께 둡니다.
 // 앱 안에서는 localStorage가 앱을 닫을 때 지워질 수 있어서, 켤 때 계정 저장소에서 다시 불러옵니다.
 const mem = {};
@@ -17,7 +19,7 @@ const store = {
   set(k, v) { local.set(k, v); Cloud.put(k, v); },
   del(k) { local.del(k); Cloud.put(k, null); },
 };
-const CLOUD_DOCS = { 'ww3-demo-save-v1': 'save', 'ww3-campaign-v1': 'campaign', 'ww3-demo-records-v1': 'records' };
+const CLOUD_DOCS = { 'ww3-demo-save-v1': 'save', 'ww3-battle-save-v1': 'bsave', 'ww3-campaign-v1': 'campaign', 'ww3-demo-records-v1': 'records' };
 
 async function zipText(text) {
   if (typeof CompressionStream === 'undefined') return null;
@@ -143,8 +145,10 @@ const App = {
 
   // ---------- 시작 화면 (메인 메뉴) ----------
   showStart() {
-    const el = $('#start'), meta = this.saveInfo();
+    this.migrateSave();
+    const el = $('#start'), camp = this.saveInfo('battle'), conq = this.saveInfo('conq'), meta = conq || camp;
     const flag = meta ? flagEmoji(meta.a2) : '';
+    const contSub = camp && conq ? `캠페인 · ${this.saveLine(camp)}<br>정복 · ${this.saveLine(conq)}` : meta ? this.saveLine(meta) : '저장된 게임 없음';
     el.className = 'menu';
     el.innerHTML = `
       <div class="m-art"></div><div class="m-shade"></div>
@@ -155,7 +159,7 @@ const App = {
           <div><div class="m-tag">GLOBAL STRATEGY</div><h1>제3차 세계대전</h1><div class="m-sub">가상의 제3차 세계대전, 턴제 전략</div></div></div>
         <button class="mbtn camp" id="b-camp"><img src="img/start/rank.webp" alt=""><span class="tx"><b>캠페인 시작</b><small>1800년부터의 역사 전투</small></span><span class="chev"></span></button>
         <button class="mbtn conq" id="b-conq"><img src="img/start/globe.webp" alt=""><span class="tx"><b>정복 모드</b><small>전 세계 영토 정복전</small></span><img class="wm" src="img/start/worldmap.webp" alt=""></button>
-        <button class="mbtn cont" id="b-cont"${meta ? '' : ' disabled'}>${meta ? `<span class="flag">${flag || `<span class="chip" style="background:${meta.color}"></span>`}</span>` : '<span class="flag none">—</span>'}<span class="tx"><b>이어하기</b><small>${meta ? (meta.battle ? `${esc(meta.battle)} · 턴 ${meta.turn}` : `턴 ${meta.turn} · ${esc(meta.ko)}${meta.mode === 'conquest' ? ` · 정복${meta.cdiff != null && CONQ_DIFFS[meta.cdiff] ? ' ' + CONQ_DIFFS[meta.cdiff].ko : ''}` : ''}`) : '저장된 게임 없음'}</small></span></button>
+        <button class="mbtn cont" id="b-cont"${meta ? '' : ' disabled'}>${meta ? `<span class="flag">${flag || `<span class="chip" style="background:${meta.color}"></span>`}</span>` : '<span class="flag none">—</span>'}<span class="tx"><b>이어하기</b><small>${contSub}</small></span></button>
         <div class="m-icons">
           <button id="b-set" title="설정"><img src="img/start/i_set.webp" alt="설정"></button>
           <button id="b-rec" title="기록"><img src="img/start/i_trophy.webp" alt="기록"></button>
@@ -164,12 +168,12 @@ const App = {
         </div>
       </div>`;
     const fresh = mode => {
-      if (meta) this.confirm('저장된 게임이 있습니다. 새로 시작하면 지워집니다. 계속할까요?', '새로 시작', () => this.showPick(mode));
+      if (conq) this.confirm('저장된 정복 게임이 있습니다. 새로 시작하면 지워집니다. 계속할까요?', '새로 시작', () => this.showPick(mode));
       else this.showPick(mode);
     };
     $('#b-camp').onclick = () => this.showCampaign();
     $('#b-conq').onclick = () => fresh('conquest');
-    $('#b-cont').onclick = () => meta && this.continueGame();
+    $('#b-cont').onclick = () => meta && this.pickContinue(camp, conq);
     $('#b-set').onclick = () => this.openSettings();
     $('#b-rec').onclick = () => this.openRecords();
     $('#b-help').onclick = () => this.showHelp(false);
@@ -236,12 +240,12 @@ const App = {
   },
 
   openSettings() {
-    const meta = this.saveInfo();
+    const meta = this.saveInfo('conq') || this.saveInfo('battle');
     this.openModal(`<div class="sheet-head"><h2>설정</h2><button class="x">✕</button></div><div class="scroll">
       <div class="kv">게임은 턴을 마칠 때마다 이 기기 브라우저에 자동 저장됩니다. 다른 기기와는 이어지지 않습니다.</div>
       <div class="row-btns"><button id="s-del" class="danger"${meta ? '' : ' disabled'}>저장된 게임 지우기</button><button id="s-rec" class="danger">기록 지우기</button></div>
       <div class="kv" style="margin-top:12px">공군·핵은 아직 없습니다. 휴대폰에서는 Safari 공유 버튼의 '홈 화면에 추가'로 앱처럼 열 수 있습니다.</div></div>`);
-    $('#s-del').onclick = () => this.confirm('저장된 게임을 지울까요?', '지우기', () => { store.del(SAVE_KEY); this.hotSnap = null; this.showStart(); });
+    $('#s-del').onclick = () => this.confirm('저장된 게임을 지울까요?', '지우기', () => { store.del(SAVE_KEY); store.del(BSAVE_KEY); this.hotSnap = null; this.showStart(); });
     $('#s-rec').onclick = () => this.confirm('기록을 모두 지울까요?', '지우기', () => { store.del(REC_KEY); this.toast('기록을 지웠습니다.'); });
   },
 
@@ -400,12 +404,12 @@ const App = {
     document.querySelectorAll('.df').forEach(btn => btn.onclick = () => {
       const k = +btn.dataset.d;
       const go = () => { this.closeModal(); this.startBattle(b, k); };
-      if (this.saveInfo()) this.confirm('저장된 게임이 있습니다. 전투를 시작하면 지워집니다. 계속할까요?', '전투 시작', go); else go();
+      if (this.saveInfo('battle')) this.confirm('저장된 캠페인 전투가 있습니다. 전투를 시작하면 지워집니다. 계속할까요?', '전투 시작', go); else go();
     });
   },
 
   startBattle(b, diff) {
-    store.del(SAVE_KEY); this.hotSnap = null;
+    this.dropSave('battle');
     this.g = setupBattle(this.data, b, diff);
     this.ai = Object.create(AI.prototype); this.ai.g = this.g;
     this.startPlaying(true);
@@ -432,7 +436,7 @@ const App = {
     $('#m-home').onclick = () => { this.save(); this.closeModal(); this.select(null); this.showStart(); };
     $('#m-brief').onclick = () => this.showBriefing();
     $('#m-retry').onclick = () => this.confirm('이 전투를 처음부터 다시 할까요?', '다시 하기', () => this.startBattle(b.spec, b.diff));
-    $('#m-quit').onclick = () => this.confirm('전투를 포기하고 캠페인 화면으로 갈까요?', '포기', () => { store.del(SAVE_KEY); this.hotSnap = null; this.select(null); this.showCampaign(b.spec.win); });
+    $('#m-quit').onclick = () => this.confirm('전투를 포기하고 캠페인 화면으로 갈까요?', '포기', () => { this.dropSave('battle'); this.select(null); this.showCampaign(b.spec.win); });
   },
 
   checkBattle(endOfTurn) {
@@ -441,7 +445,7 @@ const App = {
     const r = battleOutcome(g, endOfTurn);
     if (!r) return false;
     b.over = true;
-    store.del(SAVE_KEY); this.hotSnap = null;
+    this.dropSave('battle');
     this.select(null);
     const list = Campaign.battlesOf(b.spec.win), next = list[list.indexOf(b.spec) + 1];
     if (r === 'win') {
@@ -501,21 +505,50 @@ const App = {
 
   // ---------- 저장 ----------
   save() {
-    store.set(SAVE_KEY, JSON.stringify(serialize(this.g, this.ai)));
+    store.set(saveKey(this.g.battle ? 'battle' : 'conq'), JSON.stringify(serialize(this.g, this.ai)));
     if (!this.g.battle) noteRecord(this.g, '');
   },
-  saveInfo() {
+  // 저장은 캠페인 전투와 정복을 따로 둡니다. 예전 한 칸짜리 저장에 있던 전투는 캠페인 칸으로 옮깁니다.
+  migrateSave() {
     try {
-      const s = JSON.parse(store.get(SAVE_KEY) || 'null') || this.hotSnap;
+      const s = JSON.parse(store.get(SAVE_KEY) || 'null');
+      if (s && s.battle) { if (!store.get(BSAVE_KEY)) store.set(BSAVE_KEY, JSON.stringify(s)); store.del(SAVE_KEY); }
+    } catch (e) { /* 넘어감 */ }
+  },
+  snapOf(kind) {
+    const s = JSON.parse(store.get(saveKey(kind)) || 'null');
+    if (s) return s;
+    const h = this.hotSnap;
+    return h && !!h.battle === (kind === 'battle') ? h : null;
+  },
+  dropSave(kind) {
+    store.del(saveKey(kind));
+    if (this.hotSnap && !!this.hotSnap.battle === (kind === 'battle')) this.hotSnap = null;
+  },
+  saveInfo(kind) {
+    try {
+      const s = this.snapOf(kind);
       if (!s) return null;
       const n = this.data.countries.find(c => c.code === s.player) || { ko: s.player, a2: '', color: '#888' };
       const b = s.battle && BATTLES.find(x => x.id === s.battle.id);
-      return { ko: n.ko, a2: n.a2, color: n.color, turn: s.turn, mode: s.mode, cdiff: s.cdiff, battle: b ? `${b.name} (${DIFFS[s.battle.diff].ko})` : null };
+      return { kind, ko: n.ko, a2: n.a2, color: n.color, turn: s.turn, mode: s.mode, cdiff: s.cdiff, battle: b ? `${b.name} (${DIFFS[s.battle.diff].ko})` : null };
     } catch (e) { return null; }
   },
-  continueGame(snap) {
+  saveLine(m) {
+    return m.battle ? `${esc(m.battle)} · 턴 ${m.turn}` : `턴 ${m.turn} · ${esc(m.ko)} · 정복${m.cdiff != null && CONQ_DIFFS[m.cdiff] ? ' ' + CONQ_DIFFS[m.cdiff].ko : ''}`;
+  },
+  // 이어하기 버튼 하나: 저장이 하나면 바로, 둘이면 고르게 합니다.
+  pickContinue(camp, conq) {
+    if (!camp || !conq) return this.continueGame(null, (camp || conq).kind);
+    const row = (m, id, label) => `<button class="cpick" id="${id}"><span class="cf">${flagEmoji(m.a2) || `<span class="chip" style="background:${m.color}"></span>`}</span><span class="ct"><b>${label}</b><small>${this.saveLine(m)}</small></span></button>`;
+    this.openModal(`<div class="sheet-head"><h2>이어하기</h2><button class="x">✕</button></div><div class="scroll">
+      ${row(camp, 'c-camp', '캠페인')}${row(conq, 'c-conq', '정복')}</div>`);
+    $('#c-camp').onclick = () => { this.closeModal(); this.continueGame(null, 'battle'); };
+    $('#c-conq').onclick = () => { this.closeModal(); this.continueGame(null, 'conq'); };
+  },
+  continueGame(snap, kind) {
     try {
-      const s = snap || JSON.parse(store.get(SAVE_KEY) || 'null') || this.hotSnap;
+      const s = snap || this.snapOf(kind || 'conq');
       const r = deserialize(this.data, s);
       this.g = r.g; this.ai = r.ai;
       this.startPlaying(false);
@@ -1082,7 +1115,7 @@ const App = {
     $('#m-save').onclick = () => { this.save(); this.closeModal(); this.toast(`저장했습니다. (${this.g.dateLabel()} · 턴 ${this.g.turn})`, 'good'); };
     $('#m-help').onclick = () => this.showHelp(false);
     $('#m-home').onclick = () => { this.save(); this.closeModal(); this.select(null); this.closeSheet(); this.showStart(); };
-    $('#m-new').onclick = () => this.confirm('지금 게임을 버리고 새로 시작할까요?', '새 게임', () => { store.del(SAVE_KEY); this.hotSnap = null; this.closeModal(); this.select(null); this.showStart(); });
+    $('#m-new').onclick = () => this.confirm('지금 게임을 버리고 새로 시작할까요?', '새 게임', () => { this.dropSave('conq'); this.closeModal(); this.select(null); this.showStart(); });
   },
 
   showHelp(first) {
@@ -1372,7 +1405,7 @@ const App = {
     if (this.g.battle) return this.checkBattle(false);
     const g = this.g, P = g.player;
     if (P.elim || P.cityCount <= 0) {
-      noteRecord(g, 'loss'); store.del(SAVE_KEY); this.hotSnap = null;
+      noteRecord(g, 'loss'); this.dropSave('conq');
       this.openModal(`<div class="sheet-head"><h2>패배</h2></div><div class="scroll"><div style="font-size:15px;margin-bottom:12px">${esc(P.ko)}의 마지막 도시가 함락되었습니다. ${g.dateLabel()}까지 버텼습니다.</div>
         <div class="row-btns"><button class="gold" id="go-new">새 게임</button></div></div>`, true);
       $('#go-new').onclick = () => { this.closeModal(); this.showStart(); };
