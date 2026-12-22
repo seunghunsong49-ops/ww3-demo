@@ -588,7 +588,7 @@ const App = {
     const g = this.g, P = g.player;
     const mine = e => e.player || e.a === P.id || e.b === P.id;
     const KIND = { war: '⚔️', peace: '🕊️', ceasefire: '⏸️', tribute: '💰', alliance: '🤝', capture: '🏳️', elim: '💀', warn: '⚠️', calm: '✅' };
-    const base = g.events.filter(e => filter === 'all' || (filter === 'mine' ? mine(e) : ['war', 'peace', 'ceasefire', 'tribute', 'alliance', 'elim'].includes(e.kind)));
+    const base = g.events.filter(e => filter === 'all' || (filter === 'mine' ? mine(e) : ['war', 'peace', 'ceasefire', 'tribute', 'alliance', 'allyleave', 'elim'].includes(e.kind)));
     const tab = (id, label) => `<button data-lf="${id}" class="${filter === id ? 'on' : ''}">${label}</button>`;
     this.openModal(`<div class="sheet-head"><h2>게임 기록</h2><div class="sub">최근 ${g.events.length}건</div><button class="x">✕</button></div>
       <div class="seg dip-tabs">${tab('all', '전체')}${tab('mine', '우리나라')}${tab('dip', '전쟁·외교')}</div>
@@ -1349,7 +1349,9 @@ const App = {
   showReport(doneTurn, events, hits, before) {
     const g = this.g, P = g.player;
     const mineEv = [], world = [];
+    const allyEv = events.filter(e => e.kind === 'alliance' || e.kind === 'allyleave'); // 동맹 합류·탈퇴는 따로 모두 보여 줌
     for (const e of events) {
+      if (e.kind === 'alliance' || e.kind === 'allyleave') continue;
       const involves = e.a === P.id || e.b === P.id || e.player;
       (involves ? mineEv : world).push(e);
     }
@@ -1374,6 +1376,7 @@ const App = {
         ${elims.length ? `<div class="report-sec"><h3>멸망</h3>${this.elimHtml(elims)}</div>` : ''}
         <div class="report-sec"><h3>우리나라</h3>${items.join('') || '<div class="ev">조용한 한 계절이었습니다.</div>'}<div class="kv" style="margin-top:6px">수입: ${inc}</div></div>
         ${offers ? `<div class="report-sec"><h3>제안</h3>${offers}</div>` : ''}
+        ${allyEv.length ? `<div class="report-sec"><h3>동맹 소식</h3>${allyEv.map(e => `<div class="ev ${e.kind === 'alliance' ? 'good' : 'bad'}">${e.a === P.id || e.b === P.id ? '<b>[우리]</b> ' : ''}${esc(e.text)}</div>`).join('')}</div>` : ''}
         ${worldTop.length ? `<div class="report-sec"><h3>세계 소식</h3>${worldTop.map(e => `<div class="ev">${esc(e.text)}</div>`).join('')}</div>` : ''}
         <div class="row-btns"><button class="gold" id="r-ok">계속</button></div>
       </div>`, true); // 턴 결과: '계속'으로만 닫힘. 떠 있는 동안 뒤 화면은 못 건드림

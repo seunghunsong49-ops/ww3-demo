@@ -1174,7 +1174,8 @@ class Diplomacy {
   startWar(a, b, isJoin) {
     const k = this.key(a, b);
     if (this.war.has(k)) return;
-    this.war.add(k); this.alliance.delete(k); this.truceUntil.delete(k); this.ceasefire.delete(k);
+    if (this.alliance.has(k)) return; // 동맹끼리는 전쟁하지 않음
+    this.war.add(k); this.truceUntil.delete(k); this.ceasefire.delete(k);
     this.warStart.set(k, this.g.turn); this.lastCombat.set(k, this.g.turn);
     this.relation.set(k, Math.max(-100, Math.min(this.rel(a, b), 0) - 50));
     this.g.log('war', isJoin ? `${Ko.iGa(a.ko)} ${Ko.waGwa(b.ko)}의 전쟁에 참전했습니다.` : `${Ko.iGa(a.ko)} ${b.ko}에 선전포고했습니다.`, { a: a.id, b: b.id });
@@ -1196,9 +1197,9 @@ class Diplomacy {
       this.g.log('war', `동맹장 ${from.ko}의 선전포고에 따라 ${Ko.iGa(f.ko)} ${to.ko}에 참전했습니다.`, { a: f.id, b: to.id });
     }
     for (const ally of this.alliesOf(to)) {
-      if (ally === from || this.atWar(ally, from)) continue;
+      if (ally === from || this.atWar(ally, from) || this.allied(ally, from)) continue; // 양쪽 모두와 동맹이면 참전하지 않음
       if (ally === this.g.player) { (this.g.pendingOffers = this.g.pendingOffers || []).push({ type: 'joinwar', from: to.id, vs: from.id, defend: true }); continue; } // 플레이어는 턴 보고서에서 직접 정합니다
-      if (this.g.roll100() < 80) { this.breakAllianceSilently(ally, from); this.startWar(ally, from, true); }
+      if (this.g.roll100() < 80) this.startWar(ally, from, true);
     }
     this.splitWarringBlocs(from);
     return null;
@@ -1243,7 +1244,7 @@ class Diplomacy {
       if (!cut) return;
       const [x, c, y] = cut;
       this.breakAllianceSilently(x, c);
-      this.g.log('alliance', `${Ko.iGa(x.ko)} ${Ko.waGwa(c.ko)}의 동맹을 끊었습니다. (${Ko.waGwa(y.ko)} 전쟁 중인데 같은 동맹으로 이어져 있어서)`, { a: x.id, b: c.id });
+      this.g.log('allyleave', `${Ko.iGa(x.ko)} ${Ko.waGwa(c.ko)}의 동맹에서 탈퇴했습니다. (${Ko.waGwa(y.ko)} 전쟁 중인데 같은 동맹으로 이어져 있어서)`, { a: x.id, b: c.id });
     }
   }
   formAlliance(a, b) { // a가 제안한 나라 → 동맹장
@@ -1252,7 +1253,7 @@ class Diplomacy {
     if (this.allianceCount(a) >= MAX_ALLIANCES || this.allianceCount(b) >= MAX_ALLIANCES) return false;
     this.alliance.add(this.key(a, b)); this.lead.set(this.key(a, b), a.id);
     this.changeRel(a, b, 10);
-    this.g.log('alliance', `${Ko.waGwa(a.ko)} ${Ko.iGa(b.ko)} 동맹을 맺었습니다.`, { a: a.id, b: b.id });
+    this.g.log('alliance', `${Ko.iGa(b.ko)} ${a.ko}의 동맹에 합류했습니다.`, { a: a.id, b: b.id });
     return true;
   }
   removeNation(n) {
