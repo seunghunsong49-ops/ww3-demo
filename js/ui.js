@@ -148,7 +148,7 @@ const App = {
     this.migrateSave();
     const el = $('#start'), camp = this.saveInfo('battle'), conq = this.saveInfo('conq'), meta = conq || camp;
     const flag = meta ? flagEmoji(meta.a2) : '';
-    const contSub = camp && conq ? `캠페인 · ${this.saveLine(camp)}<br>정복 · ${this.saveLine(conq)}` : meta ? this.saveLine(meta) : '저장된 게임 없음';
+    const contSub = `캠페인 · ${camp ? this.saveLine(camp) : '없음'}<br>정복 · ${conq ? this.saveLine(conq) : '없음'}`;
     el.className = 'menu';
     el.innerHTML = `
       <div class="m-art"></div><div class="m-shade"></div>
@@ -159,7 +159,7 @@ const App = {
           <div><div class="m-tag">GLOBAL STRATEGY</div><h1>제3차 세계대전</h1><div class="m-sub">가상의 제3차 세계대전, 턴제 전략</div></div></div>
         <button class="mbtn camp" id="b-camp"><img src="img/start/rank.webp" alt=""><span class="tx"><b>캠페인 시작</b><small>1800년부터의 역사 전투</small></span><span class="chev"></span></button>
         <button class="mbtn conq" id="b-conq"><img src="img/start/globe.webp" alt=""><span class="tx"><b>정복 모드</b><small>전 세계 영토 정복전</small></span><img class="wm" src="img/start/worldmap.webp" alt=""></button>
-        <button class="mbtn cont" id="b-cont"${meta ? '' : ' disabled'}>${meta ? `<span class="flag">${flag || `<span class="chip" style="background:${meta.color}"></span>`}</span>` : '<span class="flag none">—</span>'}<span class="tx"><b>이어하기</b><small>${contSub}</small></span></button>
+        <button class="mbtn cont" id="b-cont">${meta ? `<span class="flag">${flag || `<span class="chip" style="background:${meta.color}"></span>`}</span>` : '<span class="flag none">—</span>'}<span class="tx"><b>이어하기</b><small>${contSub}</small></span></button>
         <div class="m-icons">
           <button id="b-set" title="설정"><img src="img/start/i_set.webp" alt="설정"></button>
           <button id="b-rec" title="기록"><img src="img/start/i_trophy.webp" alt="기록"></button>
@@ -173,7 +173,7 @@ const App = {
     };
     $('#b-camp').onclick = () => this.showCampaign();
     $('#b-conq').onclick = () => fresh('conquest');
-    $('#b-cont').onclick = () => meta && this.pickContinue(camp, conq);
+    $('#b-cont').onclick = () => this.pickContinue(camp, conq);
     $('#b-set').onclick = () => this.openSettings();
     $('#b-rec').onclick = () => this.openRecords();
     $('#b-help').onclick = () => this.showHelp(false);
@@ -539,12 +539,11 @@ const App = {
   },
   // 이어하기 버튼 하나: 저장이 하나면 바로, 둘이면 고르게 합니다.
   pickContinue(camp, conq) {
-    if (!camp || !conq) return this.continueGame(null, (camp || conq).kind);
-    const row = (m, id, label) => `<button class="cpick" id="${id}"><span class="cf">${flagEmoji(m.a2) || `<span class="chip" style="background:${m.color}"></span>`}</span><span class="ct"><b>${label}</b><small>${this.saveLine(m)}</small></span></button>`;
+    const row = (m, id, label) => `<button class="cpick" id="${id}"${m ? '' : ' disabled'}><span class="cf">${m ? flagEmoji(m.a2) || `<span class="chip" style="background:${m.color}"></span>` : '—'}</span><span class="ct"><b>${label}</b><small>${m ? this.saveLine(m) : '저장된 게임 없음'}</small></span></button>`;
     this.openModal(`<div class="sheet-head"><h2>이어하기</h2><button class="x">✕</button></div><div class="scroll">
       ${row(camp, 'c-camp', '캠페인')}${row(conq, 'c-conq', '정복')}</div>`);
-    $('#c-camp').onclick = () => { this.closeModal(); this.continueGame(null, 'battle'); };
-    $('#c-conq').onclick = () => { this.closeModal(); this.continueGame(null, 'conq'); };
+    $('#c-camp').onclick = () => { if (!camp) return; this.closeModal(); this.continueGame(null, 'battle'); };
+    $('#c-conq').onclick = () => { if (!conq) return; this.closeModal(); this.continueGame(null, 'conq'); };
   },
   continueGame(snap, kind) {
     try {
