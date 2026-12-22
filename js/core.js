@@ -251,15 +251,29 @@ class Game {
     } else {
       // 우리: 보유 장군 전부 + 나라 장군. 우리가 데려온 다른 나라 장군은 그 나라에서 빠짐
       const mine = Object.keys(owned || {}).filter(id => Generals.get(id)).sort((a, b) => sum(b) - sum(a));
-      // 원수는 나라에 1명만
-      let hasMarshal = false;
-      const pr = [...new Set([...mine, ...Generals.ofCountry(this.player.code).map(x => x.id)])].filter(id => {
-        if (Generals.rankIdx(Generals.get(id), this.gen.ups) < GEN_RANKS.length - 1) return true;
-        if (hasMarshal) return false; hasMarshal = true; return true;
-      }), taken = new Set(pr);
+      const pr = [...new Set([...mine, ...Generals.ofCountry(this.player.code).map(x => x.id)])], taken = new Set(pr);
       for (const n of this.nations) this.gen.roster[n.id] = n === this.player ? pr : Generals.ofCountry(n.code).map(x => x.id).filter(id => !taken.has(id));
     }
-    for (const n of this.nations) if (n !== this.player) this.autoAssignGenerals(n); // 우리 장군은 직접 배치
+    for (const n of this.nations) if (n !== this.player) this.autoAssignGenerals(n);
+    if (!battlePair) this.autoAssignNative(owned); // 우리 나라 장군은 처음부터 배치, 보유 장군은 직접 배치
+  }
+  autoAssignNative(owned) {
+    const own = new Set(Object.keys(owned || {}));
+    this.autoAssignGenerals(this.player, Generals.ofCountry(this.player.code).map(x => x.id).filter(id => !own.has(id)));
+  }
+  // 이어 하기: 그 뒤에 얻은 보유 장군·업그레이드를 우리 군에 합침
+  syncOwnedGenerals(owned) {
+    if (!this.gen || typeof Generals === 'undefined') return;
+    const pr = this.gen.roster[this.player.id] = this.gen.roster[this.player.id] || [];
+    for (const [id, up] of Object.entries(owned || {})) {
+      if (!Generals.get(id)) continue;
+      const cur = this.gen.ups[id]; this.gen.ups[id] = cur ? up.map((x, i) => Math.max(x, cur[i] || 0)) : up;
+      if (pr.includes(id) || this.genDead(id)) continue;
+      const u = this.genUnit(id); if (u && u.owner !== this.player) continue;
+      for (const n of this.nations) if (n !== this.player && this.gen.roster[n.id]) this.gen.roster[n.id] = this.gen.roster[n.id].filter(x => x !== id);
+      pr.push(id);
+    }
+    this.autoAssignNative(owned);
   }
   genStatsOf(id) { const gn = typeof Generals !== 'undefined' && Generals.get(id); return gn ? Generals.stats(gn, this.gen && this.gen.ups) : null; }
   genCat(u) { return GEN_CAT_OF_UNIT[u.type.cat] ?? 0; }
@@ -290,9 +304,10 @@ class Game {
     return null;
   }
   // 남은 장군을 그 부대 종류의 별이 높은 순으로, 센 부대에 붙임
-  autoAssignGenerals(n) {
+  autoAssignGenerals(n, only) {
     if (!this.gen) return;
     for (const id of this.genFree(n)) {
+      if (only && !only.includes(id)) continue;
       const st = this.genStatsOf(id); if (!st) continue;
       let best = null, bs = -1;
       for (const u of this.units) if (u.owner === n && !u.gen && !u.dead) { const sc = (u.maxHp * u.atk) * (1 + st[this.genCat(u)]); if (sc > bs) { bs = sc; best = u; } }
