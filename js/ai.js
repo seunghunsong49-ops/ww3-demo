@@ -305,10 +305,10 @@ class AI {
       for (const c of m.neighbors(u.cell)) {
         if (!m.isLand(c)) continue;
         const o = m.country[c];
-        if (o === X.id) { home = true; break; }
+        if (o === X.id || (o >= 0 && d.allied(X, g.nations[o]))) { home = true; break; }
         if (o >= 0) near.add(o);
       }
-      if (home) continue; // 자기 나라 앞바다는 괜찮음
+      if (home) continue; // 자기 나라·동맹국 앞바다는 괜찮음(옆에 다른 나라 해안이 있어도)
       for (const id of near) {
         const N = g.nations[id];
         if (!N || N.elim || N === P || N === X || d.atWar(N, X) || d.allied(N, X)) continue;
