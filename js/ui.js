@@ -856,7 +856,7 @@ const App = {
       return `<div class="ugen has"><img src="${Generals.face(gn)}" alt=""><div class="ugi"><b>${esc(gn.name)}</b> <small>${esc(this.genRankOf(gn))}</small><div>${GEN_CATS[ci][1]} ${Generals.starsHtml(st[ci])} <small>+${Math.round(genBonus(st[ci]) * 100)}%${st[ci] >= GEN_DIAMOND ? ' · 체력 +20%' : ''}</small>${g.genMove(u) ? ` · 이동 +${g.genMove(u)}` : ''}</div></div><button id="u-gen-i" tabindex="-1">정보</button></div>`;
     }
     if (!mine) return '';
-    const free = (g.gen.roster[g.player.id] || []).length;
+    const free = g.genFree(g.player).length;
     return free ? `<div class="ugen none"><span>장군 없음</span><button id="u-gen">장군 배치</button></div>` : '';
   },
   // 게임 안 장군 직위: 우리 장군은 업그레이드까지 반영
@@ -865,14 +865,17 @@ const App = {
   openGenPicker(u) {
     const g = this.g, P = g.player, ci = g.genCat(u);
     if (u.gen) return this.openGenInfo(u, u.gen, true);
-    const ids = (g.gen.roster[P.id] || []).filter(id => Generals.get(id));
+    // 이미 배치했거나 전사한 장군은 빼고, 이 부대 병종의 별이 높은 순(같으면 별 합계 순)
+    const sum = st => st.reduce((a, b) => a + b, 0);
+    const ids = g.genFree(P).filter(id => Generals.get(id))
+      .sort((a, b) => { const x = g.genStatsOf(a), y = g.genStatsOf(b); return y[ci] - x[ci] || sum(y) - sum(x); });
     const faces = ids.map(id => {
-      const gn = Generals.get(id), at = g.genUnit(id), dead = g.genDead(id);
-      return `<button class="gface${at === u ? ' on' : ''}${dead ? ' hurt' : at ? ' busy' : ''}" data-pg="${id}"><img src="${Generals.face(gn)}" alt="${esc(gn.name)}"></button>`;
+      const gn = Generals.get(id), n = g.genStatsOf(id)[ci];
+      return `<button class="gface" data-pg="${id}"><img src="${Generals.face(gn)}" alt="${esc(gn.name)}"><span class="gfs">${n >= GEN_DIAMOND ? '◆' : '★' + n}</span></button>`;
     }).join('');
     this.openModal(`<div class="sheet-head"><h2>장군 배치</h2><div class="sub">${esc(u.type.ko)} · ${GEN_CATS[ci][1]} 부대</div><button class="x">✕</button></div>
-      <div class="scroll"><div class="kv gen-help">얼굴을 누르면 장군 정보가 나옵니다. 한 번 배치하면 바꿀 수 없고, 부대가 전멸하면 장군도 전사합니다. 흐린 얼굴은 이미 다른 부대에 있는 장군, 회색은 전사한 장군입니다.</div>
-      <div class="gfaces">${faces || '<div class="kv">우리 장군이 없습니다.</div>'}</div>
+      <div class="scroll"><div class="kv gen-help">얼굴을 누르면 장군 정보가 나옵니다. ${GEN_CATS[ci][1]} 별이 높은 장군부터 보입니다. 한 번 배치하면 바꿀 수 없고, 부대가 전멸하면 장군도 전사합니다.</div>
+      <div class="gfaces">${faces || '<div class="kv">배치할 수 있는 장군이 없습니다.</div>'}</div>
 </div>`);
     document.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => this.openGenInfo(u, b.dataset.pg));
   },
