@@ -11,7 +11,7 @@ const PORT_REPAIR_PERCENT = 10;
 const AMPHIBIOUS_SCALE = 0.5;
 const NAVAL_VS_TRANSPORT = 1.5;
 const TRUCE_TURNS = 10;
-const MAX_ALLIANCES = 5;
+const MAX_ALLIANCES = 20;
 const SEA = 0, LAND = 1, UNUSED = 2;
 
 // ---------- 한국어 조사 ----------
@@ -512,20 +512,20 @@ class Game {
     const o = this.nations[owner];
     // 동맹국 땅은 전쟁 중이 아니어도 지나갈 수 있음(동맹이 깨지면 서서히 빠져나감)
     // 휴전 중인 나라 땅에는 못 들어감(휴전하면 서서히 빠져나감)
-    return this.dip.fighting(n, o) || this.dip.allied(n, o);
+    return this.dip.fighting(n, o) || this.dip.friendly(n, o);
   }
   isAlliedCity(n, cell) {
     const city = this.map.getCity(cell);
     if (!city) return false;
     const owner = this.cityOwnerOf(city);
-    return !!owner && owner !== n && this.dip.allied(n, owner);
+    return !!owner && owner !== n && this.dip.friendly(n, owner);
   }
   isBlockingCity(n, cell) {
     const city = this.map.getCity(cell);
     if (!city) return false;
     const owner = this.cityOwnerOf(city);
     if (!owner || owner === n) return false;
-    if (this.dip.allied(n, owner)) return true; // 동맹국 땅은 지나갈 수 있어도 도시 칸에는 못 들어감
+    if (this.dip.friendly(n, owner)) return true; // 동맹국 땅은 지나갈 수 있어도 도시 칸에는 못 들어감
     return this.cs(city).hp > 0;
   }
   enterCost(u, from, cell) {
@@ -533,7 +533,7 @@ class Game {
     if (cell < 0 || !m.isPassable(cell)) return -1;
     if (this.region && !this.region[cell]) return -1;
     const other = this.unitAt.get(cell);
-    if (other && other.owner !== u.owner && !this.dip.allied(other.owner, u.owner)) return -1; // 우리·동맹 부대는 지나갈 수 있음(멈추지는 못함)
+    if (other && other.owner !== u.owner && !this.dip.friendly(other.owner, u.owner)) return -1; // 우리·동맹 부대는 지나갈 수 있음(멈추지는 못함)
     const fromSea = m.isSea(from), toSea = m.isSea(cell);
     if (u.type.naval) return toSea ? 1 : -1;
     if (toSea) {
@@ -542,7 +542,7 @@ class Game {
       const port = this.getPortAt(from);
       if (!port) return -1;
       const po = this.portOwner(port);
-      return po && (po === u.owner || this.dip.allied(po, u.owner)) ? 1 : -1;
+      return po && (po === u.owner || this.dip.friendly(po, u.owner)) ? 1 : -1;
     }
     if (!this.canEnterTerritory(u.owner, cell)) return -1;
     if (this.isAlliedCity(u.owner, cell)) return fromSea ? -1 : 1; // 동맹 도시는 이동력 1로 지나가기만 함(멈출 수 없음)
@@ -806,7 +806,7 @@ class Game {
   }
   // 철수 목적지: 우리 땅이나 동맹국 땅(다른 전쟁터로 가지 않음)
   isWarLand(n, cell) { const o = this.map.country[cell]; return o >= 0 && o !== n.id && this.dip.fighting(n, this.nations[o]); }
-  isHomeLand(n, cell) { const o = this.map.country[cell]; return o === n.id || (o >= 0 && this.dip.allied(n, this.nations[o])); }
+  isHomeLand(n, cell) { const o = this.map.country[cell]; return o === n.id || (o >= 0 && this.dip.friendly(n, this.nations[o])); }
   // 한 턴에 이동력만큼만. 땅↔바다를 바꾸는 칸에서는 그 턴 이동이 끝남(일반 이동과 같은 규칙)
   withdrawStep(u, path, home) {
     let to = u.cell, cur = u.cell, budget = this.maxMoves(u), first = true;
@@ -1096,6 +1096,17 @@ class Diplomacy {
   changeRel(a, b, d) { if (a !== b) this.relation.set(this.key(a, b), Math.max(-100, Math.min(100, this.rel(a, b) + d))); }
   atWar(a, b) { return a !== b && this.war.has(this.key(a, b)); }
   allied(a, b) { return a !== b && this.alliance.has(this.key(a, b)); }
+  // 같은 동맹 묶음(동맹의 동맹까지 이어진 나라)이면 동맹처럼 대함: 땅·부대 통과, 항구, 해안 경고 없음, 선전포고 불가
+  friendly(a, b) {
+    if (!a || !b || a === b) return false;
+    if (this.allied(a, b)) return true;
+    let sig = this.alliance.size; for (const k of this.alliance) sig = (sig * 31 + k) % 1000000007;
+    if (this._blocSig !== sig) {
+      this._blocSig = sig; this._blocId = new Map(); let id = 0;
+      for (const n of this.g.nations) if (!this._blocId.has(n.id)) { id++; for (const x of this.blocOf(n)) this._blocId.set(x.id, id); }
+    }
+    return this._blocId.get(a.id) === this._blocId.get(b.id);
+  }
   enemiesOf(a) { return this.g.nations.filter(n => this.atWar(a, n)); }
   hasWar(a) { for (const k of this.war) if (((k / 1000) | 0) === a.id || k % 1000 === a.id) return true; return false; }
   alliesOf(a) { return this.g.nations.filter(n => this.allied(a, n)); }
@@ -1174,7 +1185,7 @@ class Diplomacy {
   startWar(a, b, isJoin) {
     const k = this.key(a, b);
     if (this.war.has(k)) return;
-    if (this.alliance.has(k)) return; // 동맹끼리는 전쟁하지 않음
+    if (this.alliance.has(k) || this.friendly(a, b)) return; // 동맹(으로 이어진 나라)끼리는 전쟁하지 않음
     this.war.add(k); this.truceUntil.delete(k); this.ceasefire.delete(k);
     this.warStart.set(k, this.g.turn); this.lastCombat.set(k, this.g.turn);
     this.relation.set(k, Math.max(-100, Math.min(this.rel(a, b), 0) - 50));
@@ -1185,19 +1196,20 @@ class Diplomacy {
     if (from === to) return '자기 나라입니다.';
     if (this.atWar(from, to)) return '이미 전쟁 중입니다.';
     if (this.allied(from, to)) return '동맹국에는 선전포고할 수 없습니다.';
+    if (this.friendly(from, to)) return '같은 동맹으로 이어진 나라에는 선전포고할 수 없습니다.';
     if (from.elim || to.elim) return '이미 멸망한 나라입니다.';
     const t = this.truceLeft(from, to);
     if (t > 0) return `종전한 지 얼마 안 됐습니다. ${t}턴 뒤에 선전포고할 수 있습니다.`;
     this.startWar(from, to, false);
     // 동맹장이 선전포고하면 따르는 동맹국도 함께 참전(플레이어는 참전 요청으로 받음)
     for (const f of this.followersOf(from)) {
-      if (f === to || this.atWar(f, to) || this.allied(f, to) || this.truceLeft(f, to) > 0 || f.elim) continue;
+      if (f === to || this.atWar(f, to) || this.friendly(f, to) || this.truceLeft(f, to) > 0 || f.elim) continue;
       if (f === this.g.player) { (this.g.pendingOffers = this.g.pendingOffers || []).push({ type: 'joinwar', from: from.id, vs: to.id, lead: true }); continue; }
       this.startWar(f, to, true);
       this.g.log('war', `동맹장 ${from.ko}의 선전포고에 따라 ${Ko.iGa(f.ko)} ${to.ko}에 참전했습니다.`, { a: f.id, b: to.id });
     }
     for (const ally of this.alliesOf(to)) {
-      if (ally === from || this.atWar(ally, from) || this.allied(ally, from)) continue; // 양쪽 모두와 동맹이면 참전하지 않음
+      if (ally === from || this.atWar(ally, from) || this.friendly(ally, from)) continue; // 양쪽 모두와 동맹이면 참전하지 않음
       if (ally === this.g.player) { (this.g.pendingOffers = this.g.pendingOffers || []).push({ type: 'joinwar', from: to.id, vs: from.id, defend: true }); continue; } // 플레이어는 턴 보고서에서 직접 정합니다
       if (this.g.roll100() < 80) this.startWar(ally, from, true);
     }
@@ -1298,7 +1310,7 @@ class Diplomacy {
     return this.joinWarTargets(from, to).length ? null : why.join(', ') || '함께 싸울 적이 없습니다';
   }
   joinWarTargets(from, to) {
-    return this.enemiesOf(from).filter(e => e !== to && !this.allied(to, e) && !this.atWar(to, e) && this.truceLeft(to, e) === 0);
+    return this.enemiesOf(from).filter(e => e !== to && !this.friendly(to, e) && !this.atWar(to, e) && this.truceLeft(to, e) === 0);
   }
   requestJoinWar(from, to) {
     if (this.atWar(from, to)) return { ok: false, msg: '전쟁 중인 나라입니다.' };

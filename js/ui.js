@@ -1141,7 +1141,7 @@ const App = {
       <li><b>점령</b>: 전쟁 중인 나라의 도시를 공격해 체력을 0으로 만들고 부대를 들여보내면 도시와 주변 땅이 우리 것이 됩니다. 도시 위의 부대를 치면 도시도 함께 피해를 입습니다.</li>
       <li><b>도시</b>: 우리 도시를 누르면 건물을 올리고 부대를 생산합니다. 공장 레벨이 높을수록 강한 부대를 만듭니다. 공항을 올리고 연구하면 낙하산병(먼 곳에 부대 투입, 비용 두 배)과 폭격헬기·전투기·B-2 폭격(한 번 쓰고 끝)을 쓸 수 있습니다.</li>
       <li><b>바다</b>: 우리 항구나 동맹국 항구 칸의 부대가 바다로 나가면 수송선이 됩니다. 다른 나라도 배로 건너와 상륙하니 해안을 지키세요. 함정은 항구 메뉴에서 연구하고 만듭니다.</li>
-      <li><b>외교</b>: 원조로 관계를 올리고, 동맹(최대 ${MAX_ALLIANCES}개국)·참전을 요청하거나 선전포고합니다. 동맹국 땅과 동맹 부대는 지나갈 수 있습니다. 휴전하면 상대 땅에 있던 부대는 턴마다 우리 땅으로 돌아옵니다. 이웃이 군대를 모은다는 경고가 오면 원조로 전쟁을 피할 수 있습니다.</li>
+      <li><b>외교</b>: 원조로 관계를 올리고, 동맹(최대 ${MAX_ALLIANCES}개국)·참전을 요청하거나 선전포고합니다. 동맹국과, 동맹의 동맹처럼 같은 동맹으로 이어진 나라는 땅과 부대를 지나갈 수 있고 서로 선전포고할 수 없습니다. 휴전하면 상대 땅에 있던 부대는 턴마다 우리 땅으로 돌아옵니다. 이웃이 군대를 모은다는 경고가 오면 원조로 전쟁을 피할 수 있습니다.</li>
       <li><b>턴 종료</b>: 다른 나라가 움직이고, 자원이 들어오고, 한 계절이 지납니다. 옆의 '남은 부대'를 누르면 아직 행동할 수 있는 부대로 차례로 이동합니다.</li></ul>
       <div class="row-btns"><button class="gold" id="h-ok">${first ? '시작하기' : '닫기'}</button></div></div>`);
     $('#h-ok').onclick = () => this.closeModal();
@@ -1192,7 +1192,7 @@ const App = {
             <div class="seg trib">${TRIBUTE_KO.map((k, i) => `<button data-trib="${i}" class="${(this.tribLv || 0) === i ? 'on' : ''}">${k}</button>`).join('')}</div>` +
             btn('d-peace', '종전 제안', d.askedThisTurn('peace', P, n) ? '이번 턴에 이미 제안했습니다. 다음 턴에 다시 할 수 있습니다' : `전쟁을 끝내고 중립으로 · 확률 ${d.peaceChance(P, n, this.tribLv || 0)}%${this.tribLv ? ` · ${costText(d.tributeFor(P, this.tribLv))}을(를) 먼저 보냄(거절돼도 못 돌려받음)` : ''}`, 'blue', d.askedThisTurn('peace', P, n)) +
             btn('d-cf', '휴전 제안', cf ? `이미 휴전 중 (${cf}턴 남음)` : d.askedThisTurn('cf', P, n) ? '이번 턴에 이미 제안했습니다' : `${CEASEFIRE_TURNS}턴 동안 싸움을 쉼, 끝나면 다시 전쟁 · 확률 ${d.ceasefireChance(P, n)}%`, '', cf > 0 || d.askedThisTurn('cf', P, n))
-            : btn('d-war', '선전포고', allied ? '동맹국에는 할 수 없습니다' : truce ? `종전 후 ${truce}턴 동안 불가` : (lf => lf.length ? `우리가 동맹장이라 ${lf.map(a => a.ko).join(', ')}도 함께 참전합니다` : '전쟁을 시작합니다. 상대 동맹국이 참전할 수 있습니다')(d.followersOf(P).filter(f => f !== n && !d.allied(f, n) && !d.atWar(f, n) && !d.truceLeft(f, n))), 'danger', allied || truce > 0)}
+            : btn('d-war', '선전포고', allied ? '동맹국에는 할 수 없습니다' : d.friendly(P, n) ? '같은 동맹으로 이어진 나라라 할 수 없습니다' : truce ? `종전 후 ${truce}턴 동안 불가` : (lf => lf.length ? `우리가 동맹장이라 ${lf.map(a => a.ko).join(', ')}도 함께 참전합니다` : '전쟁을 시작합니다. 상대 동맹국이 참전할 수 있습니다')(d.followersOf(P).filter(f => f !== n && !d.allied(f, n) && !d.atWar(f, n) && !d.truceLeft(f, n))), 'danger', allied || d.friendly(P, n) || truce > 0)}
           ${btn('d-ally', '동맹 요청', allied ? '이미 동맹입니다' : d.allianceConflict(P, n) ? `${d.allianceConflict(P, n).ko}와(과) 전쟁 중이라 불가` : d.askedThisTurn('ally', P, n) ? '이번 턴에 이미 요청했습니다' : `${costText(alCost)} · 확률 ${d.allianceChance(P, n)}% · 동맹은 서로 땅을 지나갈 수 있습니다`, 'gold', allied || atWar || !!d.allianceConflict(P, n) || d.askedThisTurn('ally', P, n))}
           ${btn('d-join', '전쟁 참가 요청', atWar ? '전쟁 중인 나라입니다' : d.askedThisTurn('join', P, n) ? '이번 턴에 이미 요청했습니다' : targets.length ? `${costText(jwCost)} · 확률 ${d.joinWarChance(P, n)}% · 상대: ${targets.map(t => t.ko).join(', ')}` : d.joinWarBlock(P, n), '', atWar || !targets.length || d.askedThisTurn('join', P, n))}
         </div>`;
