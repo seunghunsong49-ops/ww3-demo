@@ -465,6 +465,9 @@ class Game {
   placeStartUnits() {
     const su = this.rules.startUnits, T = this.rules.unitTypes;
     const best = (cat, tier) => T.filter(t => t.cat === cat && !t.naval && t.tier <= tier).sort((a, b) => b.tier - a.tier)[0];
+    // 정복 어려움·지옥: 다른 나라 처음 부대는 중첩 +1(부대 한도와 상관없이)
+    const D = this.mode === 'conquest' && typeof CONQ_DIFFS !== 'undefined' && CONQ_DIFFS[this.cdiff ?? 1];
+    const up = n => (D && D.stackUp && n !== this.player ? D.stackUp : 0);
     for (const n of this.nations) {
       const slots = this.startSlots(n);
       const { s, mil, units: want } = this.startProfile(n);
@@ -483,7 +486,7 @@ class Game {
         placed++;
         let k = stackFor(placed - 1);
         while (k > 1 && this.unitUsed(n) - unitSlots(t, 1) + unitSlots(t, k) > this.unitCap(n)) k--;
-        if (k > 1) setStack(u, k);
+        if (k + up(n) > 1) setStack(u, k + up(n));
       }
       // 해군 강국은 함정도 가지고 시작
       const navy = strong >= 0.6 ? Math.round((strong - 0.5) * 10) : 0;
@@ -496,7 +499,7 @@ class Game {
         if (!t || cell < 0 || this.unitUsed(n) + unitSlots(t, 1) > this.unitCap(n)) continue;
         for (const x of T) if (x.naval && x.portTier <= t.portTier) n.researched.add(x.id);
         const u = this.spawnUnit(t, n, cell);
-        if (u && strong >= 0.85 && this.unitUsed(n) + unitSlots(t, 1) <= this.unitCap(n)) setStack(u, 2);
+        if (u) { const k = (strong >= 0.85 && this.unitUsed(n) + unitSlots(t, 1) <= this.unitCap(n) ? 2 : 1) + up(n); if (k > 1) setStack(u, k); }
       }
     }
   }

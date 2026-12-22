@@ -21,8 +21,8 @@ const MODE_GOAL = { campaign: 10, conquest: 25 };
 const CONQ_DIFFS = [
   { key: 'easy', ko: '쉬움', medals: 1000, aiInc: 0.8, startRes: 1.5, ai: { playerGraceTurns: 8, threatChance: 0.25 } },
   { key: 'normal', ko: '보통', medals: 3000, aiInc: 1.0, startRes: 1, ai: {} },
-  { key: 'hard', ko: '어려움', medals: 5000, aiInc: 1.25, startRes: 1, ai: { playerGraceTurns: 2, threatChance: 0.5, threatGap: 6 } },
-  { key: 'hell', ko: '지옥', medals: 7000, aiInc: 1.4, startRes: 0.8, ai: { playerGraceTurns: 1, threatChance: 0.6, threatGap: 5, firstThreatTurn: 2 }, random: true },
+  { key: 'hard', ko: '어려움', stackUp: 1, medals: 5000, aiInc: 1.25, startRes: 1, ai: { playerGraceTurns: 2, threatChance: 0.5, threatGap: 6 } },
+  { key: 'hell', ko: '지옥', stackUp: 1, medals: 7000, aiInc: 1.4, startRes: 0.8, ai: { playerGraceTurns: 1, threatChance: 0.6, threatGap: 5, firstThreatTurn: 2 }, random: true },
 ];
 
 class AI {
