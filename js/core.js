@@ -1337,7 +1337,10 @@ class Diplomacy {
   }
   // 상대가 불리할 때: 자원(종류는 우리가 고름)을 받으며 종전
   canDemand(from, to) { return this.atWar(from, to) && this.g.strength(from) + 1 >= DEMAND_RATIO * (this.g.strength(to) + 1); }
-  demandFor(to, res, lv) { return { [res]: Math.max(1, Math.round((to.res[res] || 0) * (DEMAND_SHARE[lv] ?? DEMAND_SHARE[0]))) }; }
+  // 우리가 강할수록 더 많이 받아 냄: 1.5배일 때 기본 비율, 3배면 두 배, 6배 이상이면 세 배(최대 상대 보유량 전부)
+  demandMult(from, to) { const r = (this.g.strength(from) + 1) / ((this.g.strength(to) + 1) * DEMAND_RATIO); return Math.max(1, Math.min(3, 1 + Math.log2(Math.max(1, r)))); }
+  demandShare(from, to, lv) { return Math.min(1, (DEMAND_SHARE[lv] ?? DEMAND_SHARE[0]) * this.demandMult(from, to)); }
+  demandFor(to, res, lv, from = this.g.player) { return { [res]: Math.max(1, Math.round((to.res[res] || 0) * this.demandShare(from, to, lv))) }; }
   demandChance(from, to, lv) { return clampChance(this.peaceChance(from, to) - (DEMAND_PENALTY[lv] ?? DEMAND_PENALTY[0])); }
   demandPeace(from, to, res, lv) {
     if (!this.atWar(from, to)) return { ok: false, msg: '전쟁 중이 아닙니다.' };
@@ -1346,7 +1349,7 @@ class Diplomacy {
     if (len < 2) return { ok: false, msg: '전쟁을 시작한 지 얼마 안 되어 종전할 수 없습니다. (2턴 뒤부터)' };
     if (!this.canDemand(from, to)) return { ok: false, msg: `상대보다 군사력이 ${DEMAND_RATIO}배 이상일 때만 배상을 요구할 수 있습니다.` };
     if (this.askedThisTurn('peace', from, to)) return { ok: false, msg: '이번 턴에 이미 종전을 제안했습니다. 다음 턴에 다시 할 수 있습니다.' };
-    const chance = this.demandChance(from, to, lv), want = this.demandFor(to, res, lv);
+    const chance = this.demandChance(from, to, lv), want = this.demandFor(to, res, lv, from);
     this.markAsked('peace', from, to);
     if (this.g.roll100() < chance) {
       this.payTribute(to, from, want);
