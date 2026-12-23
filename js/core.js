@@ -1335,6 +1335,28 @@ class Diplomacy {
     this.changeRel(from, to, -5);
     return { ok: true, msg: `${Ko.iGa(to.ko)} 참전을 거절했습니다. (확률 ${chance}%)` };
   }
+  // 상대가 불리할 때: 자원(종류는 우리가 고름)을 받으며 종전
+  canDemand(from, to) { return this.atWar(from, to) && this.g.strength(from) + 1 >= DEMAND_RATIO * (this.g.strength(to) + 1); }
+  demandFor(to, res, lv) { return { [res]: Math.max(1, Math.round((to.res[res] || 0) * (DEMAND_SHARE[lv] ?? DEMAND_SHARE[0]))) }; }
+  demandChance(from, to, lv) { return clampChance(this.peaceChance(from, to) - (DEMAND_PENALTY[lv] ?? DEMAND_PENALTY[0])); }
+  demandPeace(from, to, res, lv) {
+    if (!this.atWar(from, to)) return { ok: false, msg: '전쟁 중이 아닙니다.' };
+    if (!RES.includes(res)) return { ok: false, msg: '받을 자원을 고르세요.' };
+    const len = this.g.turn - (this.warStart.get(this.key(from, to)) || this.g.turn);
+    if (len < 2) return { ok: false, msg: '전쟁을 시작한 지 얼마 안 되어 종전할 수 없습니다. (2턴 뒤부터)' };
+    if (!this.canDemand(from, to)) return { ok: false, msg: `상대보다 군사력이 ${DEMAND_RATIO}배 이상일 때만 배상을 요구할 수 있습니다.` };
+    if (this.askedThisTurn('peace', from, to)) return { ok: false, msg: '이번 턴에 이미 종전을 제안했습니다. 다음 턴에 다시 할 수 있습니다.' };
+    const chance = this.demandChance(from, to, lv), want = this.demandFor(to, res, lv);
+    this.markAsked('peace', from, to);
+    if (this.g.roll100() < chance) {
+      this.payTribute(to, from, want);
+      this.makePeace(from, to);
+      this.g.log('tribute', `${Ko.iGa(to.ko)} ${from.ko}에 ${costText(want)}을(를) 배상하고 종전했습니다.`, { a: to.id, b: from.id });
+      return { ok: true, accepted: true, msg: `${Ko.iGa(to.ko)} 배상 요구를 받아들였습니다. ${costText(want)}을(를) 받았습니다. 이제 중립이고 ${TRUCE_TURNS}턴 동안 다시 선전포고할 수 없습니다.` };
+    }
+    this.changeRel(from, to, -5);
+    return { ok: true, msg: `${Ko.iGa(to.ko)} 배상 요구를 거절했습니다. (확률 ${chance}%)` };
+  }
   requestPeace(from, to, lv = 0) {
     if (!this.atWar(from, to)) return { ok: false, msg: '전쟁 중이 아닙니다.' };
     const len = this.g.turn - (this.warStart.get(this.key(from, to)) || this.g.turn);
@@ -1357,6 +1379,11 @@ class Diplomacy {
   }
 }
 const CEASEFIRE_TURNS = 5;
+// 배상 요구 종전: 우리가 이만큼 더 강해야 요구할 수 있음. 정도별 상대 보유량 비율과 확률 감소
+const DEMAND_RATIO = 1.5;
+const DEMAND_SHARE = [0.15, 0.3, 0.5];
+const DEMAND_PENALTY = [10, 20, 35];
+const DEMAND_KO = ['조금', '보통', '많이'];
 const TRIBUTE_SHARE = [0, 0.15, 0.3, 0.5];
 const TRIBUTE_BONUS = [0, 15, 30, 50];
 const TRIBUTE_KO = ['없음', '조금', '보통', '많이'];

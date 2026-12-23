@@ -1191,6 +1191,10 @@ const App = {
           ${atWar ? `<div class="kv" style="margin:2px 0 -2px">종전하며 줄 자원 (많이 줄수록 받아들일 확률이 올라갑니다)</div>
             <div class="seg trib">${TRIBUTE_KO.map((k, i) => `<button data-trib="${i}" class="${(this.tribLv || 0) === i ? 'on' : ''}">${k}</button>`).join('')}</div>` +
             btn('d-peace', '종전 제안', d.askedThisTurn('peace', P, n) ? '이번 턴에 이미 제안했습니다. 다음 턴에 다시 할 수 있습니다' : `전쟁을 끝내고 중립으로 · 확률 ${d.peaceChance(P, n, this.tribLv || 0)}%${this.tribLv ? ` · ${costText(d.tributeFor(P, this.tribLv))}을(를) 먼저 보냄(거절돼도 못 돌려받음)` : ''}`, 'blue', d.askedThisTurn('peace', P, n)) +
+            (d.canDemand(P, n) ? `<div class="kv" style="margin:6px 0 -2px">배상 요구 (우리가 ${DEMAND_RATIO}배 이상 강할 때): 받을 자원과 양을 고르세요</div>
+            <div class="seg dres">${RES.map(r => `<button data-dres="${r}" class="${(this.demRes || 'money') === r ? 'on' : ''}">${RES_KO[r]}</button>`).join('')}</div>
+            <div class="seg dlv">${DEMAND_KO.map((k, i) => `<button data-dlv="${i}" class="${(this.demLv || 0) === i ? 'on' : ''}">${k}</button>`).join('')}</div>` +
+              btn('d-demand', '배상 받고 종전', d.askedThisTurn('peace', P, n) ? '이번 턴에 이미 제안했습니다. 다음 턴에 다시 할 수 있습니다' : `${costText(d.demandFor(n, this.demRes || 'money', this.demLv || 0))}을(를) 받고 중립으로 · 확률 ${d.demandChance(P, n, this.demLv || 0)}% · 거절당하면 관계 -5`, 'gold', d.askedThisTurn('peace', P, n)) : '') +
             btn('d-cf', '휴전 제안', cf ? `이미 휴전 중 (${cf}턴 남음)` : d.askedThisTurn('cf', P, n) ? '이번 턴에 이미 제안했습니다' : `${CEASEFIRE_TURNS}턴 동안 싸움을 쉼, 끝나면 다시 전쟁 · 확률 ${d.ceasefireChance(P, n)}%`, '', cf > 0 || d.askedThisTurn('cf', P, n))
             : btn('d-war', '선전포고', allied ? '동맹국에는 할 수 없습니다' : d.friendly(P, n) ? '같은 동맹으로 이어진 나라라 할 수 없습니다' : truce ? `종전 후 ${truce}턴 동안 불가` : (lf => lf.length ? `우리가 동맹장이라 ${lf.map(a => a.ko).join(', ')}도 함께 참전합니다` : '전쟁을 시작합니다. 상대 동맹국이 참전할 수 있습니다')(d.followersOf(P).filter(f => f !== n && !d.allied(f, n) && !d.atWar(f, n) && !d.truceLeft(f, n))), 'danger', allied || d.friendly(P, n) || truce > 0)}
           ${btn('d-ally', '동맹 요청', allied ? '이미 동맹입니다' : d.allianceConflict(P, n) ? `${d.allianceConflict(P, n).ko}와(과) 전쟁 중이라 불가` : d.askedThisTurn('ally', P, n) ? '이번 턴에 이미 요청했습니다' : `${costText(alCost)} · 확률 ${d.allianceChance(P, n)}% · 동맹은 서로 땅을 지나갈 수 있습니다`, 'gold', allied || atWar || !!d.allianceConflict(P, n) || d.askedThisTurn('ally', P, n))}
@@ -1210,6 +1214,9 @@ const App = {
         });
       };
       document.querySelectorAll('[data-trib]').forEach(b => b.onclick = () => { this.tribLv = +b.dataset.trib; renderDetail(); });
+      document.querySelectorAll('[data-dres]').forEach(b => b.onclick = () => { this.demRes = b.dataset.dres; renderDetail(); });
+      document.querySelectorAll('[data-dlv]').forEach(b => b.onclick = () => { this.demLv = +b.dataset.dlv; renderDetail(); });
+      if ($('#d-demand')) $('#d-demand').onclick = () => { after(d.demandPeace(P, n, this.demRes || 'money', this.demLv || 0)); this.select(this.sel); };
       if ($('#d-peace')) $('#d-peace').onclick = () => { after(d.requestPeace(P, n, this.tribLv || 0)); this.select(this.sel); };
       if ($('#d-cf')) $('#d-cf').onclick = () => { after(d.requestCeasefire(P, n)); this.select(this.sel); };
       $('#d-ally').onclick = () => after(d.requestAlliance(P, n));

@@ -360,8 +360,8 @@ table.inc th { color: var(--dim); font-weight: 600; }
 .uc-bar { height: 8px; border-radius: 4px; background: #0d1117; margin: 6px 0; overflow: hidden; }
 .uc-bar i { display: block; height: 100%; border-radius: 4px; }
 .uc-sub { font-size: 12px; color: var(--dim); }
-.seg.trib { padding: 0; }
-.seg.trib button { padding: 5px; font-size: 13px; }
+.seg.trib, .seg.dres, .seg.dlv { padding: 0; }
+.seg.trib button, .seg.dres button, .seg.dlv button { padding: 5px; font-size: 13px; }
 
 /* 동맹 보기 */
 #hud-bl { position: fixed; left: calc(10px + var(--sal)); bottom: calc(10px + var(--sab)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 5; }
