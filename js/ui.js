@@ -639,8 +639,10 @@ const App = {
     this.refreshLeft();
     if (g.genFell) { this.toast(`${g.genFell.name} 장군이 전사했습니다.`, 'bad'); g.genFell = null; }
     const f = $('#flag');
-    f.style.background = `radial-gradient(circle at 35% 30%, ${mixColor(P.color, [255, 255, 255], 0.25)}, ${P.color} 60%, ${mixColor(P.color, [0, 0, 0], 0.35)})`;
-    f.textContent = P.code;
+    const a2 = (g.map.countries[P.id] || {}).a2;
+    f.style.background = a2 ? `url(img/flags/${a2.toLowerCase()}.webp) center / cover no-repeat, ${P.color}`
+      : `radial-gradient(circle at 35% 30%, ${mixColor(P.color, [255, 255, 255], 0.25)}, ${P.color} 60%, ${mixColor(P.color, [0, 0, 0], 0.35)})`;
+    f.textContent = a2 ? '' : P.code;
     f.title = P.ko;
     if (g.battle) {
       const b = g.battle, left = Math.max(0, b.turns - g.turn + 1);
@@ -1470,9 +1472,10 @@ function noteRecord(g, ev) {
   r.last = `${P.ko} · ${g.mode === 'conquest' ? '정복 모드' : '캠페인'} · ${g.turn}턴${ev === 'loss' ? ' (패배)' : ''}`;
   store.set(REC_KEY, JSON.stringify(r));
 }
+// 국기: 이모지는 기기마다 안 나오기도 해서 그림 파일(img/flags)로 보여 줌
 function flagEmoji(a2) {
   if (!a2 || a2.length !== 2) return '';
-  return String.fromCodePoint(...[...a2.toUpperCase()].map(c => 0x1f1e6 + c.charCodeAt(0) - 65));
+  return `<img class="flagi" src="img/flags/${a2.toLowerCase()}.webp" alt="">`;
 }
 function fmt(n) { return n >= 100000 ? Math.round(n / 1000) + 'k' : n.toLocaleString('ko-KR'); }
 

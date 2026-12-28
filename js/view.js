@@ -523,35 +523,19 @@ class MapView {
   // 나라 국기(이모지)를 작은 그림으로 한 번만 그려 두고 다시 씀
   flagImg(n) {
     this.flagCache = this.flagCache || new Map();
-    if (this.flagCache.has(n.id)) return this.flagCache.get(n.id);
-    let img = null;
+    if (this.flagCache.has(n.id)) { const c = this.flagCache.get(n.id); return c.ok ? c.img : c.fb; }
     const info = this.g.map.countries[n.id];
-    const em = info && typeof flagEmoji === 'function' ? flagEmoji(info.a2) : '';
-    if (em) {
-      const cv = document.createElement('canvas'); cv.width = 72; cv.height = 54;
-      const x = cv.getContext('2d');
-      x.font = '60px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(em, 36, 30);
-      // 이모지 국기가 안 그려지는 기기(글자만 나옴)면 국기를 빼고 나라 색 네모로
-      const d = x.getImageData(0, 0, 72, 54).data; let colored = 0;
-      for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 30 || Math.abs(d[i + 1] - d[i + 2]) > 30)) colored++;
-      if (colored > 20) {
-        // 투명한 가장자리 잘라내기
-        let x0 = 72, y0 = 54, x1 = 0, y1 = 0;
-        for (let yy = 0; yy < 54; yy++) for (let xx = 0; xx < 72; xx++) if (d[(yy * 72 + xx) * 4 + 3] > 20) { x0 = Math.min(x0, xx); y0 = Math.min(y0, yy); x1 = Math.max(x1, xx); y1 = Math.max(y1, yy); }
-        const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
-        out.getContext('2d').drawImage(cv, -x0, -y0);
-        img = out;
-      }
+    // 불러오기 전이나 실패하면 나라 색 네모
+    const fb = document.createElement('canvas'); fb.width = 24; fb.height = 18;
+    const x = fb.getContext('2d'); x.fillStyle = n.color; x.fillRect(0, 0, 24, 18);
+    const entry = { ok: false, fb, img: null };
+    this.flagCache.set(n.id, entry);
+    if (info && info.a2) {
+      const im = new Image();
+      im.onload = () => { entry.img = im; entry.ok = true; this.dirty = true; };
+      im.src = `img/flags/${info.a2.toLowerCase()}.webp`;
     }
-    if (!img) {
-      const cv = document.createElement('canvas'); cv.width = 24; cv.height = 16;
-      const x = cv.getContext('2d'); x.fillStyle = n.color; x.fillRect(0, 0, 24, 16);
-      img = cv;
-    }
-    this.flagCache.set(n.id, img);
-    return img;
+    return fb;
   }
 
   // ---------- 효과 ----------
