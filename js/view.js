@@ -530,10 +530,11 @@ class MapView {
     const x = fb.getContext('2d'); x.fillStyle = n.color; x.fillRect(0, 0, 24, 18);
     const entry = { ok: false, fb, img: null };
     this.flagCache.set(n.id, entry);
-    if (info && info.a2) {
-      const im = new Image();
-      im.onload = () => { entry.img = im; entry.ok = true; this.dirty = true; };
-      im.src = `img/flags/${info.a2.toLowerCase()}.webp`;
+    const i = info ? flagIndex(info.a2) : -1;
+    if (i >= 0) {
+      const draw = atlas => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; cv.getContext('2d').drawImage(atlas, (i % FLAG_COLS) * 64, ((i / FLAG_COLS) | 0) * 48, 64, 48, 0, 0, 64, 48); entry.img = cv; entry.ok = true; this.dirty = true; };
+      if (!MapView.flagAtlas) { MapView.flagAtlas = new Image(); MapView.flagAtlas.src = 'img/flags.webp'; MapView.flagWait = []; MapView.flagAtlas.onload = () => { MapView.flagReady = true; for (const f of MapView.flagWait) f(); MapView.flagWait = []; }; }
+      if (MapView.flagReady) draw(MapView.flagAtlas); else MapView.flagWait.push(() => draw(MapView.flagAtlas));
     }
     return fb;
   }

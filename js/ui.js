@@ -640,9 +640,10 @@ const App = {
     if (g.genFell) { this.toast(`${g.genFell.name} 장군이 전사했습니다.`, 'bad'); g.genFell = null; }
     const f = $('#flag');
     const a2 = (g.map.countries[P.id] || {}).a2;
-    f.style.background = a2 ? `url(img/flags/${a2.toLowerCase()}.webp) center / cover no-repeat, ${P.color}`
+    const fi = flagIndex(a2);
+    f.style.background = fi >= 0 ? `url(img/flags.webp) ${(fi % FLAG_COLS) / (FLAG_COLS - 1) * 100}% ${((fi / FLAG_COLS) | 0) / (FLAG_ROWS - 1) * 100}% / ${FLAG_COLS * 133.3}% ${FLAG_ROWS * 100}% no-repeat, ${P.color}`
       : `radial-gradient(circle at 35% 30%, ${mixColor(P.color, [255, 255, 255], 0.25)}, ${P.color} 60%, ${mixColor(P.color, [0, 0, 0], 0.35)})`;
-    f.textContent = a2 ? '' : P.code;
+    f.textContent = fi >= 0 ? '' : P.code;
     f.title = P.ko;
     if (g.battle) {
       const b = g.battle, left = Math.max(0, b.turns - g.turn + 1);
@@ -1472,10 +1473,13 @@ function noteRecord(g, ev) {
   r.last = `${P.ko} · ${g.mode === 'conquest' ? '정복 모드' : '캠페인'} · ${g.turn}턴${ev === 'loss' ? ' (패배)' : ''}`;
   store.set(REC_KEY, JSON.stringify(r));
 }
-// 국기: 이모지는 기기마다 안 나오기도 해서 그림 파일(img/flags)로 보여 줌
+// 국기: 이모지는 기기마다 안 나오기도 해서 한 장짜리 국기 그림(img/flags.webp, 13칸씩)에서 잘라 보여 줌
+const FLAG_CODES = 'aeafalamaoaratauazbabdbebfbgbhbibjbobrbtbwbybzcacdcfcgchciclcmcncocrcucyczdedjdkdodzeceeegeheresetfifjfrgagbgeghgngqgrgtgwgyhnhrhthuidieiliniqirisitjmjojpkekgkhkpkrkwkzlalblklrlsltlvlymamdmemgmkmlmmmnmrmtmwmxmymznanengninlnonpnzompapepgphpkplptpyqarorsrurwsasbsdsesgsiskslsnsosrsssvsysztdtgthtjtmtntrtwtzuaugusuyuzvevnxkyezazmzw', FLAG_COLS = 13, FLAG_ROWS = 13;
+function flagIndex(a2) { if (!a2 || a2.length !== 2) return -1; const k = a2.toLowerCase(); for (let i = 0; i < FLAG_CODES.length; i += 2) if (FLAG_CODES.substr(i, 2) === k) return i / 2; return -1; }
 function flagEmoji(a2) {
-  if (!a2 || a2.length !== 2) return '';
-  return `<img class="flagi" src="img/flags/${a2.toLowerCase()}.webp" alt="">`;
+  const i = flagIndex(a2); if (i < 0) return '';
+  const c = i % FLAG_COLS, r = (i / FLAG_COLS) | 0;
+  return `<span class="flagi" style="background-position:${c ? -c * 1.0933 : 0}em ${r ? -r * 0.82 : 0}em"></span>`;
 }
 function fmt(n) { return n >= 100000 ? Math.round(n / 1000) + 'k' : n.toLocaleString('ko-KR'); }
 

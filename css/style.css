@@ -484,4 +484,4 @@ table.inc th { color: var(--dim); font-weight: 600; }
 .gface { position: relative; }
 .gface .gfs { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0 3px; background: rgba(10,16,24,.78); color: #ffd23d; font-size: 12px; font-weight: 800; line-height: 1.1; }
 /* 국기 그림(이모지 대신) */
-.flagi { height: .82em; width: auto; vertical-align: -0.08em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.flagi { display: inline-block; height: .82em; width: 1.0933em; vertical-align: -0.08em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); background: url(../img/flags.webp) no-repeat; background-size: calc(13 * 1.0933em) calc(13 * .82em); }
