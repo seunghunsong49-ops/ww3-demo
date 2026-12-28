@@ -158,7 +158,7 @@ const App = {
       <div class="m-medals" title="명예메달"><span class="medal-ic"></span><b>${Campaign.load().medals.toLocaleString('ko-KR')}</b><small>명예메달</small></div>
       <div class="m-col">
         <div class="m-title"><img class="m-emblem" src="img/start/emblem.webp" alt="">
-          <div><div class="m-tag">GLOBAL STRATEGY</div><h1>제3차 세계대전</h1><div class="m-sub">가상의 제3차 세계대전, 턴제 전략</div></div></div>
+          <div><div class="m-tag">GLOBAL STRATEGY</div><h1>계엄 발령 5초 전</h1><div class="m-sub">가상의 제3차 세계대전, 턴제 전략</div></div></div>
         <button class="mbtn camp" id="b-camp"><img src="img/start/rank.webp" alt=""><span class="tx"><b>캠페인 시작</b><small>1800년부터의 역사 전투</small></span><span class="chev"></span></button>
         <button class="mbtn conq" id="b-conq"><img src="img/start/globe.webp" alt=""><span class="tx"><b>정복 모드</b><small>전 세계 영토 정복전</small></span><img class="wm" src="img/start/worldmap.webp" alt=""></button>
         <button class="mbtn cont" id="b-cont">${meta ? `<span class="flag">${flag || `<span class="chip" style="background:${meta.color}"></span>`}</span>` : '<span class="flag none">—</span>'}<span class="tx"><b>이어하기</b><small>${contSub}</small></span></button>
